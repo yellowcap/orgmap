@@ -27,3 +27,12 @@ export const SaveIcon = () => (
     <path d="M2.5 2.5h9l2 2v9h-11zM5 2.5v4h5.5v-4M4.5 13.5v-4.5h7v4.5" />
   </Icon>
 );
+
+export const ShareIcon = () => (
+  <Icon>
+    <circle cx="4" cy="8" r="2" />
+    <circle cx="12" cy="3.5" r="2" />
+    <circle cx="12" cy="12.5" r="2" />
+    <path d="m5.8 7 4.4-2.5M5.8 9l4.4 2.5" />
+  </Icon>
+);

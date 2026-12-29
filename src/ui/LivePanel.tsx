@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { SyncSession } from "../sync/session";
 import { roomKey, shareLink, turnSettings, type TurnSettings } from "../sync/link";
 import { useSessionState } from "./hooks";
+import { ShareIcon } from "./icons";
 import { t } from "../i18n";
 
 interface Props {
@@ -43,9 +44,10 @@ export function LivePanel({ orgId, author, session, isLive, onGoLive, onStopLive
 
   return (
     <details className="menu live">
-      <summary>
+      <summary className="icon-button" title={summary} aria-label={summary}>
+        <ShareIcon />
         {isLive && <span className={`pulse ${others ? "ok" : ""}`} aria-hidden="true" />}
-        {summary}
+        {others > 0 && <span aria-hidden="true">{others + 1}</span>}
       </summary>
       <div className="menu-body live-body">
         {!isLive ? (

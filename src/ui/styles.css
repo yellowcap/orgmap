@@ -1204,10 +1204,12 @@ select {
 
 /* ---- live session ------------------------------------------------------ */
 
-.live > summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* While live: a dot, filled once others are here, and how many people. */
+.live > summary.icon-button {
+  width: auto;
+  min-width: 34px;
+  padding: 0 9px;
+  gap: 5px;
 }
 
 .pulse {
