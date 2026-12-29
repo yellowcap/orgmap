@@ -138,9 +138,9 @@ Quiet, editorial, in the manner of architectural plan drawings:
   app works offline; it is open source (SIL Open Font License 1.1), with the
   licence text in `public/licenses/`.
 - The plan has a plain white background, line weights by depth, dashed lines for
-  core roles and empty circles, a legend, and a title block ("Plankopf") with
-  organisation, revision, date and last editor. Printing produces the plan with
-  its title block on A4 landscape.
+  core roles and a legend. Printing produces the plan on A4 landscape with a
+  title block ("Plankopf") giving organisation, revision, date and last editor;
+  on screen the details panel shows the same facts while nothing is selected.
 
 ## Open questions
 

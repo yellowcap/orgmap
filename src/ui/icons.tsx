@@ -1,0 +1,29 @@
+// Line icons for the top bar, drawn in the current text colour.
+
+import type { ReactNode } from "react";
+
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg className="icon-svg" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+export const UndoIcon = () => (
+  <Icon>
+    <path d="M5.5 2.5 2.5 5.5l3 3M2.5 5.5H9a4 4 0 0 1 0 8H5" />
+  </Icon>
+);
+
+export const RedoIcon = () => (
+  <Icon>
+    <path d="m10.5 2.5 3 3-3 3M13.5 5.5H7a4 4 0 0 0 0 8h4" />
+  </Icon>
+);
+
+export const SaveIcon = () => (
+  <Icon>
+    <path d="M2.5 2.5h9l2 2v9h-11zM5 2.5v4h5.5v-4M4.5 13.5v-4.5h7v4.5" />
+  </Icon>
+);

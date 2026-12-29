@@ -342,6 +342,16 @@ select.lang {
   display: none;
 }
 
+.icon-button,
+.menu summary.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 32px;
+  padding: 0;
+}
+
 .menu[open] summary {
   border-color: var(--accent);
   color: var(--accent);
@@ -478,13 +488,9 @@ select.lang {
     border-top: 1px solid var(--ink);
     overflow: visible;
   }
-  .title-block,
   .legend,
   .panel-toggle {
     display: none !important;
-  }
-  .plan-box {
-    inset: 16px;
   }
 }
 
@@ -576,7 +582,15 @@ select.lang {
 
 .plan-box {
   position: absolute;
-  inset: 24px 24px 120px;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.plan-box.dragging,
+.plan-box.dragging * {
+  cursor: grabbing !important;
 }
 
 .plan {
@@ -585,10 +599,28 @@ select.lang {
   display: block;
 }
 
-.zoom-out {
+.zoom-controls {
   position: absolute;
-  top: 16px;
-  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.zoom-controls button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.zoom-controls button + button {
+  margin-top: -1px;
+}
+
+.zoom-controls button:hover {
+  z-index: 1;
 }
 
 .panel-toggle {
@@ -614,6 +646,7 @@ select.lang {
 }
 
 .legend {
+  pointer-events: none;
   position: absolute;
   left: 16px;
   bottom: 16px;
@@ -632,11 +665,12 @@ select.lang {
   margin-bottom: 2px;
 }
 
+/* Only on printed plans; on screen the details panel has the same facts. */
 .title-block {
   position: absolute;
   right: 16px;
   bottom: 16px;
-  display: grid;
+  display: none;
   grid-template-columns: repeat(4, auto);
   border: 1px solid var(--ink);
   background: var(--paper);
@@ -667,6 +701,41 @@ select.lang {
 .tb-cell strong {
   font: 600 15px var(--font);
   letter-spacing: 0;
+}
+
+/* ---- overview: shown while nothing is selected ------------------------- */
+
+.overview {
+  margin-bottom: 20px;
+}
+
+.overview h2 {
+  font: 500 21px/1.3 var(--font);
+  margin: 4px 0 6px;
+}
+
+.overview p {
+  margin: 0 0 16px;
+}
+
+.overview dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+
+.overview dl > div {
+  border-top: 1px solid var(--hair);
+  padding: 8px 0;
+}
+
+.overview dt {
+  color: var(--grey);
+}
+
+.overview dd {
+  margin: 0;
 }
 
 /* ---- side pane --------------------------------------------------------- */
@@ -948,10 +1017,13 @@ select.lang {
   .topbar,
   .preview-bar,
   .pane,
-  .zoom-out,
+  .zoom-controls,
   .panel-toggle,
   .toast {
     display: none !important;
+  }
+  .title-block {
+    display: grid;
   }
   .editor,
   .workspace {

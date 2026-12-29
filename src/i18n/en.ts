@@ -45,21 +45,21 @@ export const en = {
   "lib.deleteConfirm": "Delete “{name}” from this browser? Exported files are not affected.",
 
   "editor.back": "Back to library",
-  "editor.undo": "↶ Undo",
-  "editor.redo": "↷ Redo",
+  "editor.undo": "Undo",
+  "editor.redo": "Redo",
   "editor.undoTitle": "Undo: {what}",
   "editor.redoTitle": "Redo: {what}",
   "editor.nothingToUndo": "Nothing to undo",
   "editor.nothingToRedo": "Nothing to redo",
   "editor.you": "You",
   "editor.yourName": "Your name",
-  "editor.wholeOrg": "⤢ Whole organisation",
+  "editor.wholeOrg": "Whole organisation",
   "editor.selectHint": "Select a circle or role on the plan or in the outline to edit it.",
   "editor.merged": "Merged {file} into this organisation.",
   "editor.mergedOther": "Merged {file} into another organisation in your library.",
   "editor.openedNew": "Opened {file} as a new organisation.",
 
-  "file.menu": "File",
+  "file.menu": "File: save, export, open",
   "file.takeHome": "Take it with you",
   "file.saveOrgmap": "Save .orgmap file (full, with history)",
   "file.handOver": "Hand over to other tools",
@@ -82,7 +82,6 @@ export const en = {
 
   "legend.title": "Legend",
   "legend.coreRole": "Core role",
-  "legend.emptyCircle": "Empty circle",
 
   "panel.hideOutline": "Hide structure",
   "panel.showOutline": "Show structure",
@@ -136,6 +135,8 @@ export const en = {
   "tb.date": "Date",
   "tb.lastEdit": "Last edit by",
 
+  "plan.zoomIn": "Zoom in",
+  "plan.zoomOut": "Zoom out",
   "plan.coreRole": "core role",
 
   "live.share": "Share",

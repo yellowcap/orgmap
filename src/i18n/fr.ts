@@ -44,21 +44,21 @@ export const fr: Messages = {
   "lib.deleteConfirm": "Supprimer « {name} » de ce navigateur ? Les fichiers exportés ne sont pas concernés.",
 
   "editor.back": "Retour à la liste",
-  "editor.undo": "↶ Annuler",
-  "editor.redo": "↷ Rétablir",
+  "editor.undo": "Annuler",
+  "editor.redo": "Rétablir",
   "editor.undoTitle": "Annuler : {what}",
   "editor.redoTitle": "Rétablir : {what}",
   "editor.nothingToUndo": "Rien à annuler",
   "editor.nothingToRedo": "Rien à rétablir",
   "editor.you": "Vous",
   "editor.yourName": "Votre nom",
-  "editor.wholeOrg": "⤢ Toute l'organisation",
+  "editor.wholeOrg": "Toute l'organisation",
   "editor.selectHint": "Sélectionnez un cercle ou un rôle sur le plan ou dans l'arborescence pour le modifier.",
   "editor.merged": "{file} a été fusionné avec cette organisation.",
   "editor.mergedOther": "{file} a été fusionné avec une autre organisation de votre liste.",
   "editor.openedNew": "{file} a été ouvert comme nouvelle organisation.",
 
-  "file.menu": "Fichier",
+  "file.menu": "Fichier : enregistrer, exporter, ouvrir",
   "file.takeHome": "Emporter",
   "file.saveOrgmap": "Enregistrer le fichier .orgmap (complet, avec historique)",
   "file.handOver": "Transmettre à d'autres outils",
@@ -81,7 +81,6 @@ export const fr: Messages = {
 
   "legend.title": "Légende",
   "legend.coreRole": "Rôle clé",
-  "legend.emptyCircle": "Cercle vide",
 
   "panel.hideOutline": "Masquer la structure",
   "panel.showOutline": "Afficher la structure",
@@ -135,6 +134,8 @@ export const fr: Messages = {
   "tb.date": "Date",
   "tb.lastEdit": "Dernière modification par",
 
+  "plan.zoomIn": "Zoomer",
+  "plan.zoomOut": "Dézoomer",
   "plan.coreRole": "rôle clé",
 
   "live.share": "Partager",

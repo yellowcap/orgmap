@@ -44,21 +44,21 @@ export const de: Messages = {
   "lib.deleteConfirm": "„{name}“ aus diesem Browser löschen? Exportierte Dateien sind nicht betroffen.",
 
   "editor.back": "Zur Übersicht",
-  "editor.undo": "↶ Rückgängig",
-  "editor.redo": "↷ Wiederholen",
+  "editor.undo": "Rückgängig",
+  "editor.redo": "Wiederholen",
   "editor.undoTitle": "Rückgängig: {what}",
   "editor.redoTitle": "Wiederholen: {what}",
   "editor.nothingToUndo": "Nichts rückgängig zu machen",
   "editor.nothingToRedo": "Nichts zu wiederholen",
   "editor.you": "Du",
   "editor.yourName": "Dein Name",
-  "editor.wholeOrg": "⤢ Ganze Organisation",
+  "editor.wholeOrg": "Ganze Organisation",
   "editor.selectHint": "Wähle einen Kreis oder eine Rolle im Plan oder in der Gliederung aus, um sie zu bearbeiten.",
   "editor.merged": "{file} wurde mit dieser Organisation zusammengeführt.",
   "editor.mergedOther": "{file} wurde mit einer anderen Organisation in deiner Übersicht zusammengeführt.",
   "editor.openedNew": "{file} wurde als neue Organisation geöffnet.",
 
-  "file.menu": "Datei",
+  "file.menu": "Datei: speichern, exportieren, öffnen",
   "file.takeHome": "Mitnehmen",
   "file.saveOrgmap": ".orgmap-Datei speichern (vollständig, mit Verlauf)",
   "file.handOver": "An andere Werkzeuge übergeben",
@@ -81,7 +81,6 @@ export const de: Messages = {
 
   "legend.title": "Legende",
   "legend.coreRole": "Kernrolle",
-  "legend.emptyCircle": "Leerer Kreis",
 
   "panel.hideOutline": "Struktur ausblenden",
   "panel.showOutline": "Struktur einblenden",
@@ -135,6 +134,8 @@ export const de: Messages = {
   "tb.date": "Datum",
   "tb.lastEdit": "Zuletzt bearbeitet von",
 
+  "plan.zoomIn": "Vergrössern",
+  "plan.zoomOut": "Verkleinern",
   "plan.coreRole": "Kernrolle",
 
   "live.share": "Teilen",

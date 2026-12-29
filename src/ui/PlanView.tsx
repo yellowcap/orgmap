@@ -1,6 +1,7 @@
 // The organisation drawn as a plan: nested circles laid out with d3 circle
 // packing, hairline strokes and annotation-style labels. Clicking a circle
-// zooms into it; clicking empty space zooms back out.
+// zooms into it; clicking empty space zooms back out. Dragging pans, the
+// wheel, pinching and the buttons zoom.
 
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { hierarchy, pack, type HierarchyCircularNode } from "d3-hierarchy";
@@ -8,9 +9,12 @@ import type { TreeID } from "loro-crdt";
 import type { OrgNode, OrgView } from "../model/org";
 import { t } from "../i18n";
 import { coreRoleName } from "../i18n/model";
-import type { PeerMarks } from "./Editor";
+import type { Focus, PeerMarks } from "./Editor";
+import { useCamera } from "./useCamera";
 
 const SIZE = 1000;
+const FIT = 2.2; // view width per circle radius: the circle plus a margin
+const ZOOM_STEP = 1.5;
 
 // Kept inside the <svg> so exported plans look the same as on screen.
 const PLAN_CSS = `
@@ -20,7 +24,6 @@ const PLAN_CSS = `
 .plan .circle { stroke-width: 1.1; }
 .plan .circle.d0 { stroke-width: 1.8; }
 .plan .circle.d1 { stroke-width: 1.4; }
-.plan .circle.empty { stroke-dasharray: 6 3; }
 .plan .role { stroke-width: 0.6; stroke: #333; fill: #fff; }
 .plan .role.special { stroke-dasharray: 2 2.5; }
 .plan .hl { fill: rgba(223, 98, 54, 0.14); }
@@ -38,7 +41,7 @@ type PackNode = HierarchyCircularNode<OrgNode>;
 interface Props {
   view: OrgView;
   selectedId: TreeID | null;
-  focusId: TreeID | null;
+  focus: Focus;
   highlightPersonId: string | null;
   peerMarks?: PeerMarks;
   onSelect: (id: TreeID | null) => void;
@@ -46,7 +49,7 @@ interface Props {
 }
 
 export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
-  { view, selectedId, focusId, highlightPersonId, peerMarks, onSelect, onFocus },
+  { view, selectedId, focus, highlightPersonId, peerMarks, onSelect, onFocus },
   ref,
 ) {
   const layout = useMemo(() => {
@@ -67,12 +70,16 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
   const people = useMemo(() => new Map(view.people.map((p) => [p.id, p.name])), [view.people]);
 
   // Zoom target: the focused circle (or the root).
-  const target = (focusId && byId.get(focusId)) || layout;
-  const camera = useCamera(target ? [target.x, target.y, target.r * 2.1] : [SIZE / 2, SIZE / 2, SIZE]);
-  const [cx, cy, w] = camera;
+  const target = (focus.id && byId.get(focus.id)) || layout;
+  const box = useRef<HTMLDivElement>(null);
+  const limits = useMemo(() => {
+    const smallest = Math.min(SIZE / 2, ...(layout?.descendants().map((d) => d.r) ?? []));
+    return { minW: Math.min(smallest * FIT, SIZE / 8), maxW: (SIZE / 2) * FIT * 1.5, size: SIZE };
+  }, [layout]);
+  const { cam, zoomBy } = useCamera(box, target ? [target.x, target.y, target.r * FIT] : [SIZE / 2, SIZE / 2, SIZE], focus, limits);
+  const [cx, cy, w] = cam;
 
   // Screen pixels per user unit, for label sizing and culling.
-  const box = useRef<HTMLDivElement>(null);
   const [px, setPx] = useState(600);
   useEffect(() => {
     if (!box.current) return;
@@ -89,11 +96,12 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
   const rlabel = 12 / k;
 
   const clickBackground = () => {
-    const parent = target?.parent;
-    onFocus(parent ? parent.data.id : null);
+    onSelect(null);
+    if (target?.parent) onFocus(target.parent.data.id);
   };
 
   return (
+    <>
     <div className="plan-box" ref={box}>
       <svg
         ref={ref}
@@ -129,7 +137,6 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
             "n",
             isCircle ? "circle" : "role",
             `d${Math.min(d.depth, 2)}`,
-            isCircle && !n.children.length ? "empty" : "",
             n.kind !== "normal" ? "special" : "",
             hl ? "hl" : "",
             selectedId === n.id ? "sel" : "",
@@ -144,7 +151,8 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
               onClick={(e) => {
                 e.stopPropagation();
                 onSelect(n.id);
-                if (isCircle && n.children.length) onFocus(n.id);
+                // Not again for the circle already in focus, to keep a view set by hand.
+                if (isCircle && n.children.length && d !== target) onFocus(n.id);
               }}
             >
               <title>{n.name}</title>
@@ -198,6 +206,18 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
         })}
       </svg>
     </div>
+    <div className="zoom-controls">
+      <button onClick={() => zoomBy(1 / ZOOM_STEP)} title={t("plan.zoomIn")} aria-label={t("plan.zoomIn")}>
+        +
+      </button>
+      <button onClick={() => zoomBy(ZOOM_STEP)} title={t("plan.zoomOut")} aria-label={t("plan.zoomOut")}>
+        −
+      </button>
+      <button onClick={() => onFocus(null)} title={t("editor.wholeOrg")} aria-label={t("editor.wholeOrg")}>
+        ⤢
+      </button>
+    </div>
+    </>
   );
 });
 
@@ -274,32 +294,4 @@ function initials(names: string[]): string {
       .slice(0, 3),
   );
   return short.length > 4 ? `${short.slice(0, 4).join(" ")} +${short.length - 4}` : short.join(" ");
-}
-
-/** Eases the camera [x, y, width] towards the target. */
-function useCamera(target: [number, number, number]): [number, number, number] {
-  const [cam, setCam] = useState(target);
-  const camRef = useRef(cam);
-  camRef.current = cam;
-  const [tx, ty, tw] = target;
-  useEffect(() => {
-    const from = camRef.current;
-    if (from[0] === tx && from[1] === ty && from[2] === tw) return;
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) return setCam([tx, ty, tw]);
-    const start = performance.now();
-    const dur = 550;
-    let raf = 0;
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / dur);
-      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      // Interpolate width geometrically so zooming feels even.
-      const wv = from[2] * Math.pow(tw / from[2], e);
-      setCam([from[0] + (tx - from[0]) * e, from[1] + (ty - from[1]) * e, wv]);
-      if (t < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [tx, ty, tw]);
-  return cam;
 }

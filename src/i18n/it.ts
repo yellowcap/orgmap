@@ -44,21 +44,21 @@ export const it: Messages = {
   "lib.deleteConfirm": "Eliminare «{name}» da questo browser? I file esportati non vengono toccati.",
 
   "editor.back": "Torna all'elenco",
-  "editor.undo": "↶ Annulla",
-  "editor.redo": "↷ Ripeti",
+  "editor.undo": "Annulla",
+  "editor.redo": "Ripeti",
   "editor.undoTitle": "Annulla: {what}",
   "editor.redoTitle": "Ripeti: {what}",
   "editor.nothingToUndo": "Niente da annullare",
   "editor.nothingToRedo": "Niente da ripetere",
   "editor.you": "Tu",
   "editor.yourName": "Il tuo nome",
-  "editor.wholeOrg": "⤢ Intera organizzazione",
+  "editor.wholeOrg": "Intera organizzazione",
   "editor.selectHint": "Seleziona un cerchio o un ruolo nella pianta o nella struttura per modificarlo.",
   "editor.merged": "{file} è stato unito a questa organizzazione.",
   "editor.mergedOther": "{file} è stato unito a un'altra organizzazione del tuo elenco.",
   "editor.openedNew": "{file} è stato aperto come nuova organizzazione.",
 
-  "file.menu": "File",
+  "file.menu": "File: salva, esporta, apri",
   "file.takeHome": "Porta con te",
   "file.saveOrgmap": "Salva file .orgmap (completo, con cronologia)",
   "file.handOver": "Passa ad altri strumenti",
@@ -81,7 +81,6 @@ export const it: Messages = {
 
   "legend.title": "Legenda",
   "legend.coreRole": "Ruolo chiave",
-  "legend.emptyCircle": "Cerchio vuoto",
 
   "panel.hideOutline": "Nascondi la struttura",
   "panel.showOutline": "Mostra la struttura",
@@ -135,6 +134,8 @@ export const it: Messages = {
   "tb.date": "Data",
   "tb.lastEdit": "Ultima modifica di",
 
+  "plan.zoomIn": "Ingrandisci",
+  "plan.zoomOut": "Riduci",
   "plan.coreRole": "ruolo chiave",
 
   "live.share": "Condividi",
