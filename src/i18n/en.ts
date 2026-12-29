@@ -22,11 +22,6 @@ export const en = {
   "vocab.newCircle": "New circle",
   "vocab.newRole": "New role",
 
-  "core.lead.name": "Lead",
-  "core.lead.purpose": "Holds the circle's priorities and structure",
-  "core.rep.name": "Representative",
-  "core.rep.purpose": "Represents the circle in the wider organisation",
-
   "lib.kicker": "Circles · Roles · Structure",
   "lib.lede": "Map how your team organises itself. Everything stays in this browser; take it with you as a file.",
   "lib.you": "01 — You",
@@ -81,7 +76,6 @@ export const en = {
   "tab.log": "Change log",
 
   "legend.title": "Legend",
-  "legend.coreRole": "Core role",
 
   "panel.hideOutline": "Hide structure",
   "panel.showOutline": "Show structure",
@@ -96,7 +90,6 @@ export const en = {
   "inspector.type": "Type",
   "inspector.partOf": "Part of",
   "inspector.moveTo": "Move to {name}",
-  "inspector.coreRole": "Core role: {name}",
   "inspector.purposeCircle": "Why does this circle exist?",
   "inspector.purposeRole": "Why does this role exist?",
   "inspector.accPlaceholder": "Add an ongoing activity, e.g. “Paying invoices”",
@@ -107,7 +100,6 @@ export const en = {
   "inspector.unassign": "Unassign",
   "inspector.assignPlaceholder": "Assign a person…",
   "inspector.assign": "Assign",
-  "inspector.addCoreRoles": "+ Core roles",
   "inspector.removeConfirm": "Remove “{name}”? You can undo this.",
   "inspector.removeConfirmNested": "Remove “{name}” and everything inside it? You can undo this.",
 
@@ -137,7 +129,6 @@ export const en = {
 
   "plan.zoomIn": "Zoom in",
   "plan.zoomOut": "Zoom out",
-  "plan.coreRole": "core role",
 
   "live.share": "Share",
   "live.connecting": "Live · connecting",
@@ -187,7 +178,6 @@ export const en = {
 
   "csv.path": "Path",
   "csv.type": "Type",
-  "csv.coreRole": "Core role",
   "csv.people": "People",
 
   // Change log. Values are filled in when the log is shown, in the reader's language.
@@ -197,6 +187,7 @@ export const en = {
   "log.imported": "Imported structure of “{name}”",
   "log.addCircle": "Added circle “{name}” to “{parent}”",
   "log.addRole": "Added role “{name}” to “{parent}”",
+  // addCoreRoles and kind: only in logs from versions that had core roles.
   "log.addCoreRoles": "Added core roles to “{name}”",
   "log.rename": "Renamed “{from}” to “{to}”",
   "log.purpose": "Edited purpose of “{name}”",

@@ -323,10 +323,6 @@ function Legend() {
         <line x1="0" y1="5" x2="34" y2="5" stroke="#333" strokeWidth="0.8" />
       </svg>
       <span>{t("vocab.role")}</span>
-      <svg width="34" height="10">
-        <line x1="0" y1="5" x2="34" y2="5" stroke="#333" strokeWidth="0.8" strokeDasharray="2 2.5" />
-      </svg>
-      <span>{t("legend.coreRole")}</span>
     </div>
   );
 }

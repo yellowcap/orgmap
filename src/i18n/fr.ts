@@ -21,11 +21,6 @@ export const fr: Messages = {
   "vocab.newCircle": "Nouveau cercle",
   "vocab.newRole": "Nouveau rôle",
 
-  "core.lead.name": "Responsable",
-  "core.lead.purpose": "Porte les priorités et la structure du cercle",
-  "core.rep.name": "Représentant·e",
-  "core.rep.purpose": "Représente le cercle dans le reste de l'organisation",
-
   "lib.kicker": "Cercles · Rôles · Structure",
   "lib.lede": "Représentez la façon dont votre équipe s'organise. Tout reste dans ce navigateur ; emportez-le sous forme de fichier.",
   "lib.you": "01 — Vous",
@@ -80,7 +75,6 @@ export const fr: Messages = {
   "tab.log": "Historique",
 
   "legend.title": "Légende",
-  "legend.coreRole": "Rôle clé",
 
   "panel.hideOutline": "Masquer la structure",
   "panel.showOutline": "Afficher la structure",
@@ -95,7 +89,6 @@ export const fr: Messages = {
   "inspector.type": "Type",
   "inspector.partOf": "Fait partie de",
   "inspector.moveTo": "Déplacer vers {name}",
-  "inspector.coreRole": "Rôle clé : {name}",
   "inspector.purposeCircle": "Pourquoi ce cercle existe-t-il ?",
   "inspector.purposeRole": "Pourquoi ce rôle existe-t-il ?",
   "inspector.accPlaceholder": "Ajouter une activité récurrente, p. ex. « Payer les factures »",
@@ -106,7 +99,6 @@ export const fr: Messages = {
   "inspector.unassign": "Retirer",
   "inspector.assignPlaceholder": "Attribuer à une personne…",
   "inspector.assign": "Attribuer",
-  "inspector.addCoreRoles": "+ Rôles clés",
   "inspector.removeConfirm": "Supprimer « {name} » ? Vous pourrez l'annuler.",
   "inspector.removeConfirmNested": "Supprimer « {name} » et tout son contenu ? Vous pourrez l'annuler.",
 
@@ -136,7 +128,6 @@ export const fr: Messages = {
 
   "plan.zoomIn": "Zoomer",
   "plan.zoomOut": "Dézoomer",
-  "plan.coreRole": "rôle clé",
 
   "live.share": "Partager",
   "live.connecting": "En direct · connexion",
@@ -186,7 +177,6 @@ export const fr: Messages = {
 
   "csv.path": "Chemin",
   "csv.type": "Type",
-  "csv.coreRole": "Rôle clé",
   "csv.people": "Personnes",
 
   "log.untitled": "sans titre",
@@ -195,6 +185,7 @@ export const fr: Messages = {
   "log.imported": "Structure de « {name} » importée",
   "log.addCircle": "Cercle « {name} » ajouté à « {parent} »",
   "log.addRole": "Rôle « {name} » ajouté à « {parent} »",
+  // addCoreRoles and kind: only in logs from versions that had core roles.
   "log.addCoreRoles": "Rôles clés ajoutés à « {name} »",
   "log.rename": "« {from} » renommé en « {to} »",
   "log.purpose": "Raison d'être de « {name} » modifiée",

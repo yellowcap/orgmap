@@ -560,10 +560,6 @@ select.lang {
   height: 12px;
 }
 
-.glyph.g-special {
-  border-style: dotted;
-}
-
 .count {
   margin-left: auto;
   font-size: 11px;

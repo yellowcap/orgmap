@@ -54,7 +54,6 @@ export function Outline({ org, view, readOnly, selectedId, peerMarks, onSelect }
   const row = (n: OrgNode, depth: number) => {
     const isCircle = n.type === "circle";
     const open = !collapsed.has(n.id);
-    const special = n.kind !== "normal";
     return (
       <li key={n.id}>
         <div
@@ -95,7 +94,7 @@ export function Outline({ org, view, readOnly, selectedId, peerMarks, onSelect }
           ) : (
             <span className="caret" />
           )}
-          <span className={`glyph ${isCircle ? "g-circle" : special ? "g-special" : "g-role"}`} aria-hidden="true" />
+          <span className={`glyph ${isCircle ? "g-circle" : "g-role"}`} aria-hidden="true" />
           <span className={`name ${isCircle ? "upper" : ""}`}>{n.name || t("common.untitled")}</span>
           {peerMarks.get(n.id)?.map((p, i) => (
             <span key={i} className="peer-tag" style={{ background: p.colour }} title={t("peer.here", { name: p.name })}>

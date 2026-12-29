@@ -21,11 +21,6 @@ export const de: Messages = {
   "vocab.newCircle": "Neuer Kreis",
   "vocab.newRole": "Neue Rolle",
 
-  "core.lead.name": "Leitung",
-  "core.lead.purpose": "Hält Prioritäten und Struktur des Kreises",
-  "core.rep.name": "Vertretung",
-  "core.rep.purpose": "Vertritt den Kreis in der übrigen Organisation",
-
   "lib.kicker": "Kreise · Rollen · Struktur",
   "lib.lede": "Bilde ab, wie sich dein Team organisiert. Alles bleibt in diesem Browser; als Datei nimmst du es mit.",
   "lib.you": "01 — Du",
@@ -80,7 +75,6 @@ export const de: Messages = {
   "tab.log": "Protokoll",
 
   "legend.title": "Legende",
-  "legend.coreRole": "Kernrolle",
 
   "panel.hideOutline": "Struktur ausblenden",
   "panel.showOutline": "Struktur einblenden",
@@ -95,7 +89,6 @@ export const de: Messages = {
   "inspector.type": "Art",
   "inspector.partOf": "Teil von",
   "inspector.moveTo": "Verschieben nach {name}",
-  "inspector.coreRole": "Kernrolle: {name}",
   "inspector.purposeCircle": "Wozu gibt es diesen Kreis?",
   "inspector.purposeRole": "Wozu gibt es diese Rolle?",
   "inspector.accPlaceholder": "Laufende Tätigkeit hinzufügen, z. B. „Rechnungen bezahlen“",
@@ -106,7 +99,6 @@ export const de: Messages = {
   "inspector.unassign": "Zuordnung entfernen",
   "inspector.assignPlaceholder": "Person zuordnen…",
   "inspector.assign": "Zuordnen",
-  "inspector.addCoreRoles": "+ Kernrollen",
   "inspector.removeConfirm": "„{name}“ entfernen? Das lässt sich rückgängig machen.",
   "inspector.removeConfirmNested": "„{name}“ samt allem darin entfernen? Das lässt sich rückgängig machen.",
 
@@ -136,7 +128,6 @@ export const de: Messages = {
 
   "plan.zoomIn": "Vergrössern",
   "plan.zoomOut": "Verkleinern",
-  "plan.coreRole": "Kernrolle",
 
   "live.share": "Teilen",
   "live.connecting": "Live · verbinde",
@@ -186,7 +177,6 @@ export const de: Messages = {
 
   "csv.path": "Pfad",
   "csv.type": "Art",
-  "csv.coreRole": "Kernrolle",
   "csv.people": "Personen",
 
   "log.untitled": "ohne Titel",
@@ -195,6 +185,7 @@ export const de: Messages = {
   "log.imported": "Struktur von „{name}“ importiert",
   "log.addCircle": "Kreis „{name}“ zu „{parent}“ hinzugefügt",
   "log.addRole": "Rolle „{name}“ zu „{parent}“ hinzugefügt",
+  // addCoreRoles and kind: only in logs from versions that had core roles.
   "log.addCoreRoles": "Kernrollen zu „{name}“ hinzugefügt",
   "log.rename": "„{from}“ in „{to}“ umbenannt",
   "log.purpose": "Zweck von „{name}“ bearbeitet",

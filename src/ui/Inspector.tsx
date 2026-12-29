@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import type { TreeID } from "loro-crdt";
-import type { ListField, OrgDoc, OrgNode, OrgView } from "../model/org";
-import type { RoleKind } from "../model/vocabulary";
+import type { ListField, NodeType, OrgDoc, OrgNode, OrgView } from "../model/org";
 import { t, type MessageKey } from "../i18n";
-import { coreRoles, errorMessage } from "../i18n/model";
+import { errorMessage } from "../i18n/model";
 import { ListEditor, TextField } from "./fields";
 
 interface Props {
@@ -82,30 +81,9 @@ export function Inspector({ org, view, node, readOnly, onSelect }: Props) {
         <div className="field-row">
           <label className="field">
             <span className="label">{t("inspector.type")}</span>
-            <select
-              value={node.kind === "normal" ? node.type : node.kind}
-              onChange={(e) => {
-                const v = e.target.value;
-                attempt(() =>
-                  org.batch({ key: "changeType", values: { name: node.name } }, () => {
-                  if (v === "circle" || v === "role") {
-                    if (node.kind !== "normal") org.setKind(node.id, "normal");
-                    org.setType(node.id, v);
-                  } else {
-                    org.setType(node.id, "role");
-                    org.setKind(node.id, v as RoleKind);
-                  }
-                  }),
-                );
-              }}
-            >
+            <select value={node.type} onChange={(e) => attempt(() => org.setType(node.id, e.target.value as NodeType))}>
               <option value="role">{t("vocab.role")}</option>
               <option value="circle">{t("vocab.circle")}</option>
-              {coreRoles().map((s) => (
-                <option key={s.kind} value={s.kind}>
-                  {t("inspector.coreRole", { name: s.name })}
-                </option>
-              ))}
             </select>
           </label>
           <label className="field">
@@ -175,11 +153,6 @@ export function Inspector({ org, view, node, readOnly, onSelect }: Props) {
             <>
               <button onClick={() => onSelect(org.addNode(node.id, "role", t("vocab.newRole")))}>+ {t("vocab.role")}</button>
               <button onClick={() => onSelect(org.addNode(node.id, "circle", t("vocab.newCircle")))}>+ {t("vocab.circle")}</button>
-              {coreRoles().some((s) => !node.children.some((c) => c.kind === s.kind)) && (
-                <button onClick={() => org.addCoreRoles(node.id, coreRoles())} title={coreRoles().map((s) => s.name).join(", ")}>
-                  {t("inspector.addCoreRoles")}
-                </button>
-              )}
             </>
           )}
           {!isRoot && (

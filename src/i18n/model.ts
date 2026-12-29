@@ -1,8 +1,7 @@
-// Translations for things that come from the data model: change-log messages,
-// errors and core roles.
+// Translations for things that come from the data model: change-log messages
+// and errors.
 
 import { OrgError, type LogMessage } from "../model/org";
-import { CORE_KINDS, type CoreKind, type RoleKind } from "../model/vocabulary";
 import { en } from "./en";
 import { formatDateTime, t, tp, type MessageKey, type Values } from "./index";
 
@@ -26,13 +25,4 @@ export function formatLog(m: LogMessage): string {
 export function errorMessage(e: unknown): string {
   if (e instanceof OrgError) return t(`error.${e.code}`);
   return e instanceof Error ? e.message : String(e);
-}
-
-export function coreRoleName(kind: RoleKind): string | undefined {
-  return kind === "normal" ? undefined : t(`core.${kind}.name`);
-}
-
-/** Core roles with names and purposes in the current language, for adding to a circle. */
-export function coreRoles(): { kind: CoreKind; name: string; purpose: string }[] {
-  return CORE_KINDS.map((kind) => ({ kind, name: t(`core.${kind}.name`), purpose: t(`core.${kind}.purpose`) }));
 }

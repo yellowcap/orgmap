@@ -12,7 +12,6 @@ for goals, roadmap and architecture.
 
 - Circles and roles with purpose, responsibilities, areas of authority and
   agreements
-- Core roles per circle: Lead and Representative
 - People and role assignments with a focus
 - Plan view: zoomable circle packing styled as an architectural drawing, with
   legend; drag to pan, scroll or use the buttons to zoom; outline with drag-and-drop;
@@ -70,7 +69,6 @@ Bundled third-party work:
 ```
 src/model/   data layer, no UI
   org.ts       OrgDoc: the Loro document, all mutations, history
-  vocabulary.ts labels and core roles
   export.ts    JSON/CSV export, JSON import
   storage.ts   IndexedDB persistence
   templates.ts example organisation

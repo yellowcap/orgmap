@@ -8,7 +8,6 @@ import { hierarchy, pack, type HierarchyCircularNode } from "d3-hierarchy";
 import type { TreeID } from "loro-crdt";
 import type { OrgNode, OrgView } from "../model/org";
 import { t } from "../i18n";
-import { coreRoleName } from "../i18n/model";
 import type { Focus, PeerMarks } from "./Editor";
 import { useCamera } from "./useCamera";
 
@@ -25,7 +24,6 @@ const PLAN_CSS = `
 .plan .circle.d0 { stroke-width: 1.8; }
 .plan .circle.d1 { stroke-width: 1.4; }
 .plan .role { stroke-width: 0.6; stroke: #333; fill: #fff; }
-.plan .role.special { stroke-dasharray: 2 2.5; }
 .plan .hl { fill: rgba(223, 98, 54, 0.14); }
 .plan .sel { stroke: #DF6236; stroke-width: 2; }
 .plan .clabel { text-transform: uppercase; font-weight: 500; letter-spacing: 0.1em; }
@@ -33,7 +31,6 @@ const PLAN_CSS = `
 .plan .meta { fill: #888; font-weight: 400; }
 .plan .peer { fill: none; stroke-width: 1.5; stroke-dasharray: 1 3; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 .plan .peer-name { font-weight: 500; }
-.plan .kind { fill: #888; font-style: italic; font-weight: 400; }
 `;
 
 type PackNode = HierarchyCircularNode<OrgNode>;
@@ -137,7 +134,6 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
             "n",
             isCircle ? "circle" : "role",
             `d${Math.min(d.depth, 2)}`,
-            n.kind !== "normal" ? "special" : "",
             hl ? "hl" : "",
             selectedId === n.id ? "sel" : "",
           ].join(" ");
@@ -199,7 +195,6 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
               d={d}
               k={k}
               size={rlabel}
-              kind={coreRoleName(n.kind)}
               people={n.fillers.map((f) => people.get(f.personId) ?? "?")}
             />
           );
@@ -221,7 +216,7 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
   );
 });
 
-function RoleLabel({ d, k, size, kind, people }: { d: PackNode; k: number; size: number; kind?: string; people: string[] }) {
+function RoleLabel({ d, k, size, people }: { d: PackNode; k: number; size: number; people: string[] }) {
   const n = d.data;
   const isCircle = n.type === "circle";
   // Average character width in em for IBM Plex Sans;
@@ -235,16 +230,11 @@ function RoleLabel({ d, k, size, kind, people }: { d: PackNode; k: number; size:
   const showMeta = d.r * k > 34;
   const meta = people.length ? initials(people) : "";
   const lineH = size * 1.25;
-  const extra = (showMeta && kind ? 1 : 0) + (showMeta && meta ? 1 : 0);
+  const extra = showMeta && meta ? 1 : 0;
   const top = d.y - ((lines.length + extra) * lineH) / 2 + size * 0.85;
   let row = 0;
   return (
     <g>
-      {showMeta && kind && (
-        <text className="kind" x={d.x} y={top + lineH * row++} fontSize={size * 0.8} textAnchor="middle">
-          {kind === n.name ? t("plan.coreRole") : kind}
-        </text>
-      )}
       {lines.map((l, i) => (
         <text
           key={i}

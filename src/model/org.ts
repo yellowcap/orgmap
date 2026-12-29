@@ -6,7 +6,6 @@
 // attributes edits once documents sync peer-to-peer.
 
 import { LoroDoc, LoroList, LoroMap, UndoManager, VersionVector, type Change, type Frontiers, type TreeID } from "loro-crdt";
-import { isCoreKind, type CoreKind, type RoleKind } from "./vocabulary";
 
 export const SCHEMA_VERSION = 1;
 
@@ -22,7 +21,6 @@ export interface OrgNode {
   id: TreeID;
   parentId: TreeID | null;
   type: NodeType;
-  kind: RoleKind;
   name: string;
   purpose: string;
   accountabilities: string[];
@@ -191,7 +189,7 @@ export class OrgDoc {
 
   // ---- structure -----------------------------------------------------------
 
-  addNode(parentId: TreeID, type: NodeType, name: string, kind: RoleKind = "normal", purpose = ""): TreeID {
+  addNode(parentId: TreeID, type: NodeType, name: string): TreeID {
     const parent = this.node(parentId);
     let id!: TreeID;
     this.change(msg(type === "circle" ? "addCircle" : "addRole", { name, parent: parent.name }), () => {
@@ -200,26 +198,12 @@ export class OrgDoc {
       const siblings = parent.children;
       const index = type === "role" ? siblings.filter((c) => c.type === "role").length : siblings.length;
       const n = tree.createNode(parentId, index);
-      initNode(n.data, type, name, kind, purpose);
+      initNode(n.data, type, name);
       id = n.id;
       // A role that receives children becomes a circle.
       if (parent.type === "role") this.data(parentId).set("type", "circle");
     });
     return id;
-  }
-
-  /** Adds the given core roles (names in the editor's language) that the circle does not have yet. */
-  addCoreRoles(circleId: TreeID, roles: { kind: CoreKind; name: string; purpose: string }[]) {
-    const circle = this.node(circleId);
-    const missing = roles.filter((s) => !circle.children.some((c) => c.kind === s.kind));
-    if (missing.length === 0) return;
-    this.change(msg("addCoreRoles", { name: circle.name }), () => {
-      const tree = this.doc.getTree(STRUCTURE);
-      missing.forEach((s, i) => {
-        const n = tree.createNode(circleId, i);
-        initNode(n.data, "role", s.name, s.kind, s.purpose);
-      });
-    });
   }
 
   rename(id: TreeID, name: string) {
@@ -232,12 +216,6 @@ export class OrgDoc {
     const n = this.node(id);
     if (n.purpose === purpose) return;
     this.change(msg("purpose", { name: n.name }), () => this.data(id).set("purpose", purpose));
-  }
-
-  setKind(id: TreeID, kind: RoleKind) {
-    const n = this.node(id);
-    if (n.kind === kind) return;
-    this.change(msg("kind", { name: n.name }), () => this.data(id).set("kind", kind));
   }
 
   setType(id: TreeID, type: NodeType) {
@@ -532,11 +510,10 @@ export class OrgDoc {
   }
 }
 
-function initNode(data: LoroMap, type: NodeType, name: string, kind: RoleKind = "normal", purpose = "") {
+function initNode(data: LoroMap, type: NodeType, name: string) {
   data.set("type", type);
-  data.set("kind", kind);
   data.set("name", name);
-  data.set("purpose", purpose);
+  data.set("purpose", "");
 }
 
 function fieldMsg(field: ListField): LogMessage {
@@ -567,6 +544,7 @@ function buildView(doc: LoroDoc): OrgView {
   const meta = doc.getMap(META);
   const nodes = new Map<TreeID, OrgNode>();
 
+  // Nodes from earlier versions may also hold a `kind` (core roles); it is ignored.
   const toNode = (t: TreeJSON, parentId: TreeID | null): OrgNode => {
     const m = t.meta;
     const fillers = (m.fillers ?? {}) as Record<string, string>;
@@ -574,8 +552,6 @@ function buildView(doc: LoroDoc): OrgView {
       id: t.id,
       parentId,
       type: (m.type as NodeType) ?? "role",
-      // Documents from earlier versions may hold other core-role kinds.
-      kind: isCoreKind(m.kind) ? m.kind : "normal",
       name: (m.name as string) ?? "",
       purpose: (m.purpose as string) ?? "",
       accountabilities: (m[LIST_KEYS.accountabilities] as string[]) ?? [],

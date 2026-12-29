@@ -4,19 +4,13 @@
 
 import type { TreeID } from "loro-crdt";
 import { OrgDoc, OrgError, type OrgNode, type OrgView } from "./org";
-import { isCoreKind } from "./vocabulary";
 import { t } from "../i18n";
-import { coreRoleName } from "../i18n/model";
 
 export const JSON_FORMAT = "orgmap/v1";
 
 export interface ExportedRole {
   name: string;
   type: "circle" | "role";
-  /** Core role kind, "lead" or "rep"; omitted for normal roles. */
-  kind?: string;
-  /** Display name of the core role, e.g. "Lead". */
-  kindLabel?: string;
   purpose: string;
   accountabilities: string[];
   domains: string[];
@@ -43,7 +37,6 @@ export function toJSON(view: OrgView): ExportedOrg {
     const out: ExportedRole = {
       name: n.name,
       type: n.type,
-      ...(n.kind !== "normal" ? { kind: n.kind, kindLabel: coreRoleName(n.kind) } : {}),
       purpose: n.purpose,
       accountabilities: n.accountabilities,
       domains: n.domains,
@@ -70,14 +63,13 @@ export function toJSON(view: OrgView): ExportedOrg {
 export function toCSV(view: OrgView): string {
   const names = new Map(view.people.map((p) => [p.id, p.name]));
   const v = vocabulary();
-  const header = [t("csv.path"), t("common.name"), t("csv.type"), t("csv.coreRole"), v.purpose, v.accountabilities, v.domains, v.policies, t("csv.people")];
+  const header = [t("csv.path"), t("common.name"), t("csv.type"), v.purpose, v.accountabilities, v.domains, v.policies, t("csv.people")];
   const rows: string[][] = [header];
   const walk = (n: OrgNode, path: string[]) => {
     rows.push([
       path.join(" / "),
       n.name,
       n.type === "circle" ? v.circle : v.role,
-      coreRoleName(n.kind) ?? "",
       n.purpose,
       n.accountabilities.join("\n"),
       n.domains.join("\n"),
@@ -136,8 +128,7 @@ export function fromJSON(data: ExportedOrg, author: string): OrgDoc {
       }
       r.people?.forEach((p) => org.assign(id, personId(p.name), p.focus ?? ""));
       r.roles?.forEach((child) => {
-        const kind = isCoreKind(child.kind) ? child.kind : "normal";
-        const childId = org.addNode(id, child.type === "circle" ? "circle" : "role", child.name, kind);
+        const childId = org.addNode(id, child.type === "circle" ? "circle" : "role", child.name);
         fill(childId, child);
       });
     };

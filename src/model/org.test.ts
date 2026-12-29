@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { OrgDoc } from "./org";
 import { fromJSON, toCSV, toJSON } from "./export";
 import { setLang } from "../i18n";
-import { coreRoles, formatLog } from "../i18n/model";
+import { formatLog } from "../i18n/model";
 
 setLang("en", false);
 
@@ -36,14 +36,6 @@ describe("OrgDoc structure", () => {
     const { org, finance } = sample();
     org.addNode(finance, "role", "Bookkeeping");
     expect(org.view().nodes.get(finance)?.type).toBe("circle");
-  });
-
-  it("adds the core roles once", () => {
-    const { org, ops } = sample();
-    org.addCoreRoles(ops, coreRoles());
-    org.addCoreRoles(ops, coreRoles());
-    const kinds = org.view().nodes.get(ops)!.children.map((c) => c.kind);
-    expect(kinds).toEqual(["lead", "rep"]);
   });
 
   it("edits list fields", () => {
@@ -168,7 +160,7 @@ describe("files", () => {
     const { org, ops, finance } = sample();
     const bob = org.addPerson("Bob");
     org.assign(finance, bob, "Mondays");
-    org.addCoreRoles(ops, coreRoles());
+    org.addNode(ops, "role", "Shipping");
     org.addListItem(finance, "accountabilities", "Paying invoices");
     const json = toJSON(org.view());
     const copy = fromJSON(JSON.parse(JSON.stringify(json)), "Cy");
@@ -186,7 +178,7 @@ describe("files", () => {
     org.addListItem(finance, "accountabilities", "Pay, on time");
     org.addListItem(finance, "accountabilities", "Budget");
     const csv = toCSV(org.view());
-    expect(csv.split("\r\n")[0]).toBe("Path,Name,Type,Core role,Purpose,Responsibilities,Areas of authority,Agreements,People");
-    expect(csv).toContain('Acme,Finance,Role,,,"Pay, on time\nBudget",,,');
+    expect(csv.split("\r\n")[0]).toBe("Path,Name,Type,Purpose,Responsibilities,Areas of authority,Agreements,People");
+    expect(csv).toContain('Acme,Finance,Role,,"Pay, on time\nBudget",,,');
   });
 });

@@ -21,11 +21,6 @@ export const it: Messages = {
   "vocab.newCircle": "Nuovo cerchio",
   "vocab.newRole": "Nuovo ruolo",
 
-  "core.lead.name": "Responsabile",
-  "core.lead.purpose": "Cura le priorità e la struttura del cerchio",
-  "core.rep.name": "Rappresentante",
-  "core.rep.purpose": "Rappresenta il cerchio nel resto dell'organizzazione",
-
   "lib.kicker": "Cerchi · Ruoli · Struttura",
   "lib.lede": "Rappresenta come si organizza il tuo team. Tutto resta in questo browser; portalo con te come file.",
   "lib.you": "01 — Tu",
@@ -80,7 +75,6 @@ export const it: Messages = {
   "tab.log": "Cronologia",
 
   "legend.title": "Legenda",
-  "legend.coreRole": "Ruolo chiave",
 
   "panel.hideOutline": "Nascondi la struttura",
   "panel.showOutline": "Mostra la struttura",
@@ -95,7 +89,6 @@ export const it: Messages = {
   "inspector.type": "Tipo",
   "inspector.partOf": "Parte di",
   "inspector.moveTo": "Sposta in {name}",
-  "inspector.coreRole": "Ruolo chiave: {name}",
   "inspector.purposeCircle": "Perché esiste questo cerchio?",
   "inspector.purposeRole": "Perché esiste questo ruolo?",
   "inspector.accPlaceholder": "Aggiungi un'attività ricorrente, es. «Pagare le fatture»",
@@ -106,7 +99,6 @@ export const it: Messages = {
   "inspector.unassign": "Rimuovi assegnazione",
   "inspector.assignPlaceholder": "Assegna una persona…",
   "inspector.assign": "Assegna",
-  "inspector.addCoreRoles": "+ Ruoli chiave",
   "inspector.removeConfirm": "Rimuovere «{name}»? Puoi annullare.",
   "inspector.removeConfirmNested": "Rimuovere «{name}» e tutto ciò che contiene? Puoi annullare.",
 
@@ -136,7 +128,6 @@ export const it: Messages = {
 
   "plan.zoomIn": "Ingrandisci",
   "plan.zoomOut": "Riduci",
-  "plan.coreRole": "ruolo chiave",
 
   "live.share": "Condividi",
   "live.connecting": "Live · connessione",
@@ -186,7 +177,6 @@ export const it: Messages = {
 
   "csv.path": "Percorso",
   "csv.type": "Tipo",
-  "csv.coreRole": "Ruolo chiave",
   "csv.people": "Persone",
 
   "log.untitled": "senza titolo",
@@ -195,6 +185,7 @@ export const it: Messages = {
   "log.imported": "Importata la struttura di «{name}»",
   "log.addCircle": "Aggiunto il cerchio «{name}» a «{parent}»",
   "log.addRole": "Aggiunto il ruolo «{name}» a «{parent}»",
+  // addCoreRoles and kind: only in logs from versions that had core roles.
   "log.addCoreRoles": "Aggiunti i ruoli chiave a «{name}»",
   "log.rename": "Rinominato «{from}» in «{to}»",
   "log.purpose": "Modificato lo scopo di «{name}»",
