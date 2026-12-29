@@ -1,7 +1,7 @@
 # orgmap
 
-Map how a team organises itself — circles, roles, responsibilities, areas of
-authority and who fills which role — in a browser, with nothing leaving the device unless you
+Map how a team organises itself — circles, roles, responsibilities and who
+fills which role — in a browser, with nothing leaving the device unless you
 export it or start a live session.
 
 Built for teams exploring self-organisation, typically with a coach. It uses
@@ -10,8 +10,7 @@ for goals, roadmap and architecture.
 
 ## Features
 
-- Circles and roles with purpose, responsibilities, areas of authority and
-  agreements
+- Circles and roles with purpose and responsibilities
 - People and role assignments with a focus
 - Plan view: zoomable circle packing styled as an architectural drawing, with
   legend; drag to pan, scroll or use the buttons to zoom; outline with drag-and-drop;

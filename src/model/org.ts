@@ -10,7 +10,7 @@ import { LoroDoc, LoroList, LoroMap, UndoManager, VersionVector, type Change, ty
 export const SCHEMA_VERSION = 1;
 
 export type NodeType = "circle" | "role";
-export type ListField = "accountabilities" | "domains" | "policies";
+export type ListField = "accountabilities";
 
 export interface Filler {
   personId: string;
@@ -24,8 +24,6 @@ export interface OrgNode {
   name: string;
   purpose: string;
   accountabilities: string[];
-  domains: string[];
-  policies: string[];
   fillers: Filler[];
   children: OrgNode[];
 }
@@ -82,8 +80,6 @@ const PEOPLE = "people";
 // Keys inside a tree node's data map.
 const LIST_KEYS: Record<ListField, string> = {
   accountabilities: "acc",
-  domains: "dom",
-  policies: "pol",
 };
 
 type Listener = () => void;
@@ -244,7 +240,7 @@ export class OrgDoc {
     this.change(message, () => this.doc.getTree(STRUCTURE).delete(id));
   }
 
-  // ---- list fields (accountabilities, domains, policies) -------------------
+  // ---- list fields (accountabilities) -------------------------------------
 
   addListItem(id: TreeID, field: ListField, text: string) {
     const n = this.node(id);
@@ -543,7 +539,8 @@ function buildView(doc: LoroDoc): OrgView {
   const meta = doc.getMap(META);
   const nodes = new Map<TreeID, OrgNode>();
 
-  // Nodes from earlier versions may also hold a `kind` (core roles); it is ignored.
+  // Nodes from earlier versions may also hold `kind` (core roles), `dom`
+  // (areas of authority) and `pol` (agreements); these are left alone and not shown.
   const toNode = (t: TreeJSON, parentId: TreeID | null): OrgNode => {
     const m = t.meta;
     const fillers = (m.fillers ?? {}) as Record<string, string>;
@@ -556,8 +553,6 @@ function buildView(doc: LoroDoc): OrgView {
       name: (m.name as string) ?? "",
       purpose: (m.purpose as string) ?? "",
       accountabilities: (m[LIST_KEYS.accountabilities] as string[]) ?? [],
-      domains: (m[LIST_KEYS.domains] as string[]) ?? [],
-      policies: (m[LIST_KEYS.policies] as string[]) ?? [],
       fillers: Object.entries(fillers).map(([personId, focus]) => ({ personId, focus })),
       children: [],
     };

@@ -4,11 +4,11 @@ import type { Lang } from "../i18n";
 import type { ExportedOrg, ExportedRole } from "./export";
 
 function role(name: string, purpose = "", accountabilities: string[] = []): ExportedRole {
-  return { name, type: "role", purpose, accountabilities, domains: [], policies: [], people: [] };
+  return { name, type: "role", purpose, accountabilities, people: [] };
 }
 
-function circle(name: string, purpose: string, roles: ExportedRole[], domains: string[] = []): ExportedRole {
-  return { name, type: "circle", purpose, accountabilities: [], domains, policies: [], people: [], roles };
+function circle(name: string, purpose: string, roles: ExportedRole[]): ExportedRole {
+  return { name, type: "circle", purpose, accountabilities: [], people: [], roles };
 }
 
 // The same housing cooperative in each language, in this order:
@@ -17,7 +17,7 @@ const EXAMPLE_TEXT: Record<Lang, string[]> = {
   en: [
     "Example Cooperative", "Affordable, well-designed housing for the neighbourhood",
     "Strategy", "A clear direction everyone can act on", "Proposing yearly priorities", "Tracking progress against priorities",
-    "Projects", "Buildings delivered on time and within budget", "Project schedules",
+    "Projects", "Buildings delivered on time and within budget",
     "Project Lead", "Planning and coordinating project phases",
     "Architecture", "Producing plans and permits",
     "Site Coordination", "Scheduling contractors", "Weekly site reports",
@@ -31,7 +31,7 @@ const EXAMPLE_TEXT: Record<Lang, string[]> = {
   de: [
     "Beispiel-Genossenschaft", "Bezahlbarer, gut gestalteter Wohnraum für das Quartier",
     "Strategie", "Eine klare Richtung, nach der alle handeln können", "Jahresprioritäten vorschlagen", "Fortschritt bei den Prioritäten verfolgen",
-    "Projekte", "Bauten termingerecht und im Budget fertiggestellt", "Projekt-Terminpläne",
+    "Projekte", "Bauten termingerecht und im Budget fertiggestellt",
     "Projektleitung", "Projektphasen planen und koordinieren",
     "Architektur", "Pläne und Baugesuche erstellen",
     "Baustellenkoordination", "Handwerker einplanen", "Wöchentliche Baustellenberichte",
@@ -45,7 +45,7 @@ const EXAMPLE_TEXT: Record<Lang, string[]> = {
   fr: [
     "Coopérative exemple", "Des logements abordables et bien conçus pour le quartier",
     "Stratégie", "Une direction claire sur laquelle chacun peut agir", "Proposer les priorités annuelles", "Suivre l'avancement des priorités",
-    "Projets", "Des bâtiments livrés dans les délais et le budget", "Plannings des projets",
+    "Projets", "Des bâtiments livrés dans les délais et le budget",
     "Direction de projet", "Planifier et coordonner les phases du projet",
     "Architecture", "Établir les plans et les demandes de permis",
     "Coordination de chantier", "Planifier les entreprises", "Rapports de chantier hebdomadaires",
@@ -59,7 +59,7 @@ const EXAMPLE_TEXT: Record<Lang, string[]> = {
   it: [
     "Cooperativa di esempio", "Abitazioni accessibili e ben progettate per il quartiere",
     "Strategia", "Una direzione chiara su cui tutti possono agire", "Proporre le priorità annuali", "Seguire i progressi sulle priorità",
-    "Progetti", "Edifici consegnati nei tempi e nel budget", "Programmi dei progetti",
+    "Progetti", "Edifici consegnati nei tempi e nel budget",
     "Direzione progetto", "Pianificare e coordinare le fasi del progetto",
     "Architettura", "Preparare piani e domande di costruzione",
     "Coordinamento cantiere", "Pianificare le imprese", "Rapporti di cantiere settimanali",
@@ -77,7 +77,7 @@ export function exampleOrg(lang: Lang): ExportedOrg {
   const next = () => s.shift()!;
   const [orgName, orgPurpose] = [next(), next()];
   const strategy = role(next(), next(), [next(), next()]);
-  const [projects, projectsPurpose, schedules] = [next(), next(), next()];
+  const [projects, projectsPurpose] = [next(), next()];
   const projectRoles = [role(next(), "", [next()]), role(next(), "", [next()]), role(next(), "", [next(), next()])];
   const [members, membersPurpose] = [next(), next()];
   const memberRoles = [role(next(), "", [next()]), role(next(), "", [next()])];
@@ -90,7 +90,7 @@ export function exampleOrg(lang: Lang): ExportedOrg {
     people: [],
     structure: circle(orgName, orgPurpose, [
       strategy,
-      circle(projects, projectsPurpose, projectRoles, [schedules]),
+      circle(projects, projectsPurpose, projectRoles),
       circle(members, membersPurpose, memberRoles),
       circle(finance, financePurpose, financeRoles),
     ]),

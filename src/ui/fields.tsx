@@ -70,7 +70,7 @@ interface ListEditorProps {
   onMove: (from: number, to: number) => void;
 }
 
-/** Ordered list of short statements, e.g. accountabilities or domains. */
+/** Ordered list of short statements, e.g. accountabilities. */
 export function ListEditor({ label, items, placeholder, onAdd, onUpdate, onRemove, onMove }: ListEditorProps) {
   const [draft, setDraft] = useState("");
   const add = () => {

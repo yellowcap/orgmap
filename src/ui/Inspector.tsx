@@ -115,8 +115,6 @@ export function Inspector({ org, view, node, readOnly, onSelect }: Props) {
       </label>
 
       {list("accountabilities", t("inspector.accPlaceholder"))}
-      {list("domains", t("inspector.domPlaceholder"))}
-      {(isCircle || node.policies.length > 0) && list("policies", t("inspector.polPlaceholder"))}
 
       {!isCircle && (
         <div className="fillers">

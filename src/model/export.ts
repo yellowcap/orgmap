@@ -13,8 +13,6 @@ export interface ExportedRole {
   type: "circle" | "role";
   purpose: string;
   accountabilities: string[];
-  domains: string[];
-  policies: string[];
   people: { name: string; focus?: string }[];
   roles?: ExportedRole[];
 }
@@ -39,8 +37,6 @@ export function toJSON(view: OrgView): ExportedOrg {
       type: n.type,
       purpose: n.purpose,
       accountabilities: n.accountabilities,
-      domains: n.domains,
-      policies: n.policies,
       people: n.fillers.map((f) => ({ name: names.get(f.personId) ?? "?", ...(f.focus ? { focus: f.focus } : {}) })),
     };
     if (n.type === "circle") out.roles = n.children.map(convert);
@@ -63,7 +59,7 @@ export function toJSON(view: OrgView): ExportedOrg {
 export function toCSV(view: OrgView): string {
   const names = new Map(view.people.map((p) => [p.id, p.name]));
   const v = vocabulary();
-  const header = [t("csv.path"), t("common.name"), t("csv.type"), v.purpose, v.accountabilities, v.domains, v.policies, t("csv.people")];
+  const header = [t("csv.path"), t("common.name"), t("csv.type"), v.purpose, v.accountabilities, t("csv.people")];
   const rows: string[][] = [header];
   const walk = (n: OrgNode, path: string[]) => {
     rows.push([
@@ -72,8 +68,6 @@ export function toCSV(view: OrgView): string {
       n.type === "circle" ? v.circle : v.role,
       n.purpose,
       n.accountabilities.join("\n"),
-      n.domains.join("\n"),
-      n.policies.join("\n"),
       n.fillers.map((f) => (names.get(f.personId) ?? "?") + (f.focus ? ` (${f.focus})` : "")).join("\n"),
     ]);
     n.children.forEach((c) => walk(c, [...path, n.name]));
@@ -88,8 +82,6 @@ function vocabulary() {
     role: t("vocab.role"),
     purpose: t("vocab.purpose"),
     accountabilities: t("vocab.accountabilities"),
-    domains: t("vocab.domains"),
-    policies: t("vocab.policies"),
     focus: t("vocab.focus"),
   };
 }
@@ -123,9 +115,7 @@ export function fromJSON(data: ExportedOrg, author: string): OrgDoc {
     data.people?.forEach((p) => personId(p.name));
     const fill = (id: TreeID, r: ExportedRole) => {
       if (r.purpose) org.setPurpose(id, r.purpose);
-      for (const field of ["accountabilities", "domains", "policies"] as const) {
-        r[field]?.forEach((t) => org.addListItem(id, field, t));
-      }
+      r.accountabilities?.forEach((text) => org.addListItem(id, "accountabilities", text));
       r.people?.forEach((p) => org.assign(id, personId(p.name), p.focus ?? ""));
       r.roles?.forEach((child) => {
         const childId = org.addNode(id, child.type === "circle" || child.roles?.length ? "circle" : "role", child.name);

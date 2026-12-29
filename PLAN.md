@@ -1,7 +1,7 @@
 # orgmap — plan
 
 A local-first tool for teams to model how they organise themselves: circles,
-roles, responsibilities, areas of authority and who fills which role. It is
+roles, responsibilities and who fills which role. It is
 meant for the first weeks of a transition to self-organisation, typically
 guided by a coach.
 
@@ -27,7 +27,7 @@ result over as a file.
 3. **Don't close the peer-to-peer door.** The data model is a CRDT from day
    one, so sync is a transport added later, not a rewrite.
 4. **Plain language.** One neutral vocabulary (circle, role, purpose,
-   responsibilities, areas of authority, agreements) and a single kind of role, so no
+   responsibilities) and a single kind of role, so no
    method's terms need to be learned first.
 5. **Hand-off, not lock-in.** Exports are documented and readable, so a team can
    take its map to a commercial tool of its choice.
@@ -36,7 +36,7 @@ result over as a file.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| **M1 Modelling** | Circles and roles; purpose, responsibilities, areas of authority, agreements; people and assignments with focus; circle-packing plan view and outline; change log with undo/redo, preview and restore; local persistence; `.orgmap`/JSON/CSV/SVG export, print; import and merge of files | **First version done** |
+| **M1 Modelling** | Circles and roles; purpose, responsibilities; people and assignments with focus; circle-packing plan view and outline; change log with undo/redo, preview and restore; local persistence; `.orgmap`/JSON/CSV/SVG export, print; import and merge of files | **First version done** |
 | **M2 Peer-to-peer** | Live sync of the same document between browsers. Share link with the key in the URL fragment; encrypted direct connections (WebRTC via Trystero, public Nostr relays for signalling); presence (who is here, what they have selected); optional TURN settings for strict networks | **First version done** |
 | **M3 Workshop flow** | Guided steps for a coach-led session (e.g. tension harvest → activity cards → clustering → roles → consent check). **Designed with coaches first**; not started on purpose | After coach input |
 | Later | Fallback relay for networks that block WebRTC, hand-off adapters for specific tools (GlassFrog, Peerdom, Nestr), more templates, PWA install | Open |
@@ -48,8 +48,8 @@ result over as a file.
 - **One Loro document per organisation**, containing:
   - `meta` (map): id, createdAt, schemaVersion
   - `structure` (movable tree): one node per circle or role (roles are always leaves); node data holds
-    `type`, `name`, `purpose`, lists `acc`,
-    `dom`, `pol`, and `fillers` (personId → focus)
+    `type`, `name`, `purpose`, the list `acc`,
+    and `fillers` (personId → focus)
   - `people` (map): personId → { name, createdAt }
 - **Mutations** live in `src/model/org.ts` (`OrgDoc`). Each one commits exactly
   one Loro change whose message is `{"a": author, "k": key, "v": values}`: a

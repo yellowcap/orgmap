@@ -158,11 +158,11 @@ describe("files", () => {
     const { org, finance, ops } = sample();
     const copy = OrgDoc.fromBytes(org.exportBytes(), "Bob");
     org.rename(finance, "Money");
-    copy.addListItem(ops, "domains", "Warehouse");
+    copy.addListItem(ops, "accountabilities", "Running the warehouse");
     org.merge(copy.exportBytes());
     const v = org.view();
     expect(v.nodes.get(finance)?.name).toBe("Money");
-    expect(v.nodes.get(ops)?.domains).toEqual(["Warehouse"]);
+    expect(v.nodes.get(ops)?.accountabilities).toEqual(["Running the warehouse"]);
     expect(org.history().some((e) => e.author === "Bob")).toBe(true);
   });
 
@@ -194,7 +194,7 @@ describe("files", () => {
     org.addListItem(finance, "accountabilities", "Pay, on time");
     org.addListItem(finance, "accountabilities", "Budget");
     const csv = toCSV(org.view());
-    expect(csv.split("\r\n")[0]).toBe("Path,Name,Type,Purpose,Responsibilities,Areas of authority,Agreements,People");
-    expect(csv).toContain('Acme,Finance,Role,,"Pay, on time\nBudget",,,');
+    expect(csv.split("\r\n")[0]).toBe("Path,Name,Type,Purpose,Responsibilities,People");
+    expect(csv).toContain('Acme,Finance,Role,,"Pay, on time\nBudget",');
   });
 });

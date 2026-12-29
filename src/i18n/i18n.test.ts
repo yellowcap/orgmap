@@ -63,9 +63,10 @@ describe("i18n", () => {
     setLang("en", false);
   });
 
-  it("opens JSON exported by earlier versions, with teams and core roles", () => {
-    const node = { purpose: "", accountabilities: [], domains: [], policies: [], people: [] };
+  it("opens JSON exported by earlier versions, with teams, core roles and more lists", () => {
+    const node = { purpose: "", accountabilities: [], people: [] };
     const core = { kind: "lead", kindLabel: "Lead" }; // core roles, since removed
+    const lists = { domains: ["Budget"], policies: ["Two signatures"] }; // areas of authority, agreements: also removed
     const old: ExportedOrg = {
       format: "orgmap/v1",
       exportedAt: "2026-11-01T00:00:00.000Z",
@@ -75,12 +76,14 @@ describe("i18n", () => {
         ...node,
         name: "Acme",
         type: "circle",
-        roles: [{ ...node, name: "Ops", type: "circle", roles: [{ ...node, name: "Support", type: "role" }, { ...node, ...core, name: "Lead", type: "role" }] }],
+        roles: [{ ...node, ...lists, name: "Ops", type: "circle", roles: [{ ...node, name: "Support", type: "role" }, { ...node, ...core, name: "Lead", type: "role" }] }],
       },
     };
     const out = toJSON(fromJSON(old, "Ada").view());
     const ops = out.structure!.roles![0];
     expect(ops.type).toBe("circle");
+    expect(ops).not.toHaveProperty("domains");
+    expect(ops).not.toHaveProperty("policies");
     expect(ops.roles).toEqual([{ ...node, name: "Support", type: "role" }, { ...node, name: "Lead", type: "role" }]);
     expect(out.organisation.vocabulary.circle).toBe("Circle");
   });
@@ -89,7 +92,7 @@ describe("i18n", () => {
     const org = OrgDoc.create({ name: "Acme", author: "Ada" });
     setLang("fr", false);
     expect(toCSV(org.view()).split("\r\n")[0]).toBe(
-      "Chemin,Nom,Type,Raison d'être,Responsabilités,Périmètres de décision,Accords,Personnes",
+      "Chemin,Nom,Type,Raison d'être,Responsabilités,Personnes",
     );
     expect(t("vocab.circle")).toBe("Cercle");
     setLang("en", false);
