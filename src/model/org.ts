@@ -57,7 +57,7 @@ const msg = (key: string, values?: Record<string, LogValue>): LogMessage => ({ k
 
 /** An error the user can act on; `code` is translated by the UI. */
 export class OrgError extends Error {
-  constructor(readonly code: "notOrgmap" | "notOrgmapJson" | "roleHasChildren" | "moveIntoSelf" | "removeRoot" | "otherOrg") {
+  constructor(readonly code: "notOrgmap" | "notOrgmapJson" | "roleHasChildren" | "roleIsLeaf" | "moveIntoSelf" | "removeRoot" | "otherOrg") {
     super(code);
   }
 }
@@ -191,6 +191,7 @@ export class OrgDoc {
 
   addNode(parentId: TreeID, type: NodeType, name: string): TreeID {
     const parent = this.node(parentId);
+    if (parent.type === "role") throw new OrgError("roleIsLeaf");
     let id!: TreeID;
     this.change(msg(type === "circle" ? "addCircle" : "addRole", { name, parent: parent.name }), () => {
       const tree = this.doc.getTree(STRUCTURE);
@@ -200,8 +201,6 @@ export class OrgDoc {
       const n = tree.createNode(parentId, index);
       initNode(n.data, type, name);
       id = n.id;
-      // A role that receives children becomes a circle.
-      if (parent.type === "role") this.data(parentId).set("type", "circle");
     });
     return id;
   }
@@ -230,11 +229,11 @@ export class OrgDoc {
   move(id: TreeID, newParentId: TreeID, index?: number) {
     const n = this.node(id);
     const target = this.node(newParentId);
+    if (target.type === "role") throw new OrgError("roleIsLeaf");
     if (this.isAncestor(id, newParentId)) throw new OrgError("moveIntoSelf");
     const sameParent = n.parentId === newParentId;
     this.change(sameParent ? msg("reorder", { name: n.name }) : msg("move", { name: n.name, to: target.name }), () => {
       this.doc.getTree(STRUCTURE).move(id, newParentId, index);
-      if (target.type === "role") this.data(newParentId).set("type", "circle");
     });
   }
 
@@ -551,7 +550,9 @@ function buildView(doc: LoroDoc): OrgView {
     const node: OrgNode = {
       id: t.id,
       parentId,
-      type: (m.type as NodeType) ?? "role",
+      // Roles are leaves. If one person turned a circle into a role while another
+      // added something to it, the merged node has children and stays a circle.
+      type: t.children.length ? "circle" : ((m.type as NodeType) ?? "role"),
       name: (m.name as string) ?? "",
       purpose: (m.purpose as string) ?? "",
       accountabilities: (m[LIST_KEYS.accountabilities] as string[]) ?? [],

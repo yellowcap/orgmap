@@ -32,10 +32,26 @@ describe("OrgDoc structure", () => {
     expect(() => org.remove(root)).toThrow();
   });
 
-  it("turns a role into a circle when it receives children", () => {
-    const { org, finance } = sample();
-    org.addNode(finance, "role", "Bookkeeping");
-    expect(org.view().nodes.get(finance)?.type).toBe("circle");
+  it("keeps roles as leaves", () => {
+    const { org, root, ops, finance } = sample();
+    const n = org.history().length;
+    expect(() => org.addNode(finance, "role", "Bookkeeping")).toThrow("roleIsLeaf");
+    expect(() => org.addNode(finance, "circle", "Accounts")).toThrow("roleIsLeaf");
+    expect(() => org.move(ops, finance)).toThrow("roleIsLeaf");
+    expect(org.view().nodes.get(finance)?.type).toBe("role");
+    expect(org.view().nodes.get(ops)?.parentId).toBe(root);
+    expect(org.history().length).toBe(n);
+  });
+
+  it("shows a role that gained children in a merge as a circle", () => {
+    const { org, ops } = sample();
+    const copy = OrgDoc.fromBytes(org.exportBytes(), "Bob");
+    org.setType(ops, "role");
+    copy.addNode(ops, "role", "Shipping");
+    org.merge(copy.exportBytes());
+    const merged = org.view().nodes.get(ops)!;
+    expect(merged.type).toBe("circle");
+    expect(merged.children.map((c) => c.name)).toEqual(["Shipping"]);
   });
 
   it("edits list fields", () => {

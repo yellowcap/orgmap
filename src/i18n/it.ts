@@ -171,6 +171,7 @@ export const it: Messages = {
   "error.notOrgmap": "Questo non è un file orgmap.",
   "error.notOrgmapJson": "Questo non è un export JSON di orgmap.",
   "error.roleHasChildren": "Solo un cerchio vuoto può diventare un ruolo.",
+  "error.roleIsLeaf": "Un ruolo non può contenere altri ruoli o cerchi.",
   "error.moveIntoSelf": "Un cerchio non può essere spostato dentro sé stesso.",
   "error.removeRoot": "L'organizzazione stessa non può essere rimossa.",
   "error.otherOrg": "Questo file appartiene a un'altra organizzazione.",

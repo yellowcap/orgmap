@@ -171,6 +171,7 @@ export const fr: Messages = {
   "error.notOrgmap": "Ce n'est pas un fichier orgmap.",
   "error.notOrgmapJson": "Ce n'est pas un export JSON d'orgmap.",
   "error.roleHasChildren": "Seul un cercle vide peut devenir un rôle.",
+  "error.roleIsLeaf": "Un rôle ne peut pas contenir d'autres rôles ou cercles.",
   "error.moveIntoSelf": "Un cercle ne peut pas être déplacé dans lui-même.",
   "error.removeRoot": "L'organisation elle-même ne peut pas être supprimée.",
   "error.otherOrg": "Ce fichier appartient à une autre organisation.",

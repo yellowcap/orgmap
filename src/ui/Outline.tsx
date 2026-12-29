@@ -69,7 +69,8 @@ export function Outline({ org, view, readOnly, selectedId, peerMarks, onSelect }
             setDropId(null);
           }}
           onDragOver={(e) => {
-            if (!dragId || readOnly) return;
+            // Roles are leaves: only circles accept a drop.
+            if (!dragId || readOnly || !isCircle) return;
             e.preventDefault();
             setDropId(n.id);
           }}

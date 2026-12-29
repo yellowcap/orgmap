@@ -171,6 +171,7 @@ export const de: Messages = {
   "error.notOrgmap": "Das ist keine orgmap-Datei.",
   "error.notOrgmapJson": "Das ist kein orgmap-JSON-Export.",
   "error.roleHasChildren": "Nur ein leerer Kreis kann zur Rolle werden.",
+  "error.roleIsLeaf": "Eine Rolle kann keine weiteren Rollen oder Kreise enthalten.",
   "error.moveIntoSelf": "Ein Kreis kann nicht in sich selbst verschoben werden.",
   "error.removeRoot": "Die Organisation selbst kann nicht entfernt werden.",
   "error.otherOrg": "Diese Datei gehört zu einer anderen Organisation.",

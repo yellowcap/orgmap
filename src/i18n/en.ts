@@ -172,6 +172,7 @@ export const en = {
   "error.notOrgmap": "This is not an orgmap file.",
   "error.notOrgmapJson": "This is not an orgmap JSON export.",
   "error.roleHasChildren": "Only an empty circle can become a role.",
+  "error.roleIsLeaf": "A role cannot contain other roles or circles.",
   "error.moveIntoSelf": "A circle cannot be moved into itself.",
   "error.removeRoot": "The organisation itself cannot be removed.",
   "error.otherOrg": "That file belongs to a different organisation.",

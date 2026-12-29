@@ -47,7 +47,7 @@ result over as a file.
   the document, `d3-hierarchy` for the circle packing. Static site, no backend.
 - **One Loro document per organisation**, containing:
   - `meta` (map): id, createdAt, schemaVersion
-  - `structure` (movable tree): one node per circle or role; node data holds
+  - `structure` (movable tree): one node per circle or role (roles are always leaves); node data holds
     `type`, `name`, `purpose`, lists `acc`,
     `dom`, `pol`, and `fillers` (personId → focus)
   - `people` (map): personId → { name, createdAt }

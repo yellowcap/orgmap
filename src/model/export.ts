@@ -128,7 +128,7 @@ export function fromJSON(data: ExportedOrg, author: string): OrgDoc {
       }
       r.people?.forEach((p) => org.assign(id, personId(p.name), p.focus ?? ""));
       r.roles?.forEach((child) => {
-        const childId = org.addNode(id, child.type === "circle" ? "circle" : "role", child.name);
+        const childId = org.addNode(id, child.type === "circle" || child.roles?.length ? "circle" : "role", child.name);
         fill(childId, child);
       });
     };
