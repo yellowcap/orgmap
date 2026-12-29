@@ -14,7 +14,7 @@ const SIZE = 1000;
 
 // Kept inside the <svg> so exported plans look the same as on screen.
 const PLAN_CSS = `
-.plan text { font-family: "Roboto Mono", ui-monospace, monospace; fill: #111; pointer-events: none; }
+.plan text { font-family: "IBM Plex Sans", system-ui, sans-serif; fill: #111; pointer-events: none; }
 .plan .n { fill: transparent; stroke: #111; vector-effect: non-scaling-stroke; cursor: pointer; }
 .plan .n:hover { stroke: #DF6236; }
 .plan .circle { stroke-width: 1.1; }
@@ -25,12 +25,12 @@ const PLAN_CSS = `
 .plan .role.special { stroke-dasharray: 2 2.5; }
 .plan .hl { fill: rgba(223, 98, 54, 0.14); }
 .plan .sel { stroke: #DF6236; stroke-width: 2; }
-.plan .clabel { text-transform: uppercase; font-weight: 400; letter-spacing: 0.18em; }
+.plan .clabel { text-transform: uppercase; font-weight: 500; letter-spacing: 0.1em; }
 .plan .rlabel { font-weight: 400; }
-.plan .meta { fill: #888; font-weight: 300; }
+.plan .meta { fill: #888; font-weight: 400; }
 .plan .peer { fill: none; stroke-width: 1.5; stroke-dasharray: 1 3; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 .plan .peer-name { font-weight: 500; }
-.plan .kind { fill: #888; font-style: italic; font-weight: 300; }
+.plan .kind { fill: #888; font-style: italic; font-weight: 400; }
 `;
 
 type PackNode = HierarchyCircularNode<OrgNode>;
@@ -85,8 +85,8 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
   if (!layout) return <div className="plan-box" ref={box} />;
 
   const nodes = layout.descendants();
-  const clabel = 10 / k; // circle label size in user units (10px on screen)
-  const rlabel = 11 / k;
+  const clabel = 11 / k; // circle label size in user units (11px on screen)
+  const rlabel = 12 / k;
 
   const clickBackground = () => {
     const parent = target?.parent;
@@ -204,11 +204,13 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
 function RoleLabel({ d, k, size, kind, people }: { d: PackNode; k: number; size: number; kind?: string; people: string[] }) {
   const n = d.data;
   const isCircle = n.type === "circle";
-  // Monospace: one character is ~0.6em wide. Shrink (down to 8px on screen)
+  // Average character width in em for IBM Plex Sans;
+  // circle names are tracked capitals. Shrink (down to 8px on screen)
   // so the longest word fits, then wrap and truncate what still does not.
+  const charW = isCircle ? 0.72 : 0.5;
   const longest = Math.max(...n.name.split(/\s+/).map((w) => w.length), 1);
-  size = Math.max(Math.min(size, (d.r * 1.7) / (longest * 0.62)), Math.min(size, 8 / k));
-  const maxChars = Math.max(4, Math.floor((d.r * 1.7) / (size * 0.62)));
+  size = Math.max(Math.min(size, (d.r * 1.7) / (longest * charW)), Math.min(size, 8 / k));
+  const maxChars = Math.max(4, Math.floor((d.r * 1.7) / (size * charW)));
   const lines = wrap(isCircle ? n.name.toUpperCase() : n.name, maxChars, 3);
   const showMeta = d.r * k > 34;
   const meta = people.length ? initials(people) : "";

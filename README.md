@@ -55,9 +55,11 @@ MIT, see [LICENSE](LICENSE).
 
 Bundled third-party work:
 
-- Fonts [Josefin Sans](https://github.com/ThomasJockin/JosefinSansFont-master)
-  and [Roboto Mono](https://github.com/googlefonts/robotomono), SIL Open Font
-  License 1.1; the licence texts ship with the site in `public/licenses/`.
+- Font [IBM Plex Sans](https://github.com/IBM/plex), © IBM Corp., under the SIL
+  Open Font License 1.1 rather than MIT. It is free to use, embed and
+  redistribute, including commercially, but not to sell on its own. The licence
+  text ships with the site:
+  [ibm-plex-sans-OFL.txt](public/licenses/ibm-plex-sans-OFL.txt).
 - [Loro](https://github.com/loro-dev/loro) (MIT), [d3-hierarchy](https://github.com/d3/d3-hierarchy)
   (ISC), [React](https://github.com/facebook/react) (MIT),
   [Trystero](https://github.com/dmotz/trystero) (MIT).

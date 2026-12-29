@@ -1,4 +1,4 @@
-/* Visual language: white paper, black hairlines, tracked monospace labels and
+/* Visual language: white paper, black hairlines, tracked sans-serif labels and
    one terracotta accent, in the manner of architectural plan drawings. */
 
 :root {
@@ -9,13 +9,10 @@
   --grey: #888888;
   --rule: #bbbbbb;
   --hair: #dadada;
-  --grid-minor: #f2f2f2;
-  --grid-major: #e6e6e6;
   --accent: #df6236;
   --accent-tint: rgba(223, 98, 54, 0.1);
-  --display: "Josefin Sans", "Futura", system-ui, sans-serif;
-  --mono: "Roboto Mono", ui-monospace, "SFMono-Regular", monospace;
-  --track: 0.22em;
+  --font: "IBM Plex Sans", system-ui, sans-serif;
+  --track: 0.12em;
   color-scheme: light;
 }
 
@@ -33,7 +30,7 @@ body,
 body {
   background: var(--paper);
   color: var(--ink);
-  font: 300 13px/1.55 var(--mono);
+  font: 400 14px/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -41,7 +38,7 @@ body {
 
 .label {
   display: block;
-  font: 400 10px/1.4 var(--mono);
+  font: 500 11px/1.4 var(--font);
   text-transform: uppercase;
   letter-spacing: var(--track);
   color: var(--ink);
@@ -52,19 +49,19 @@ body {
 }
 
 .hint {
-  font-size: 12px;
+  font-size: 13px;
   margin: 0 0 16px;
 }
 
 .error {
   color: var(--accent);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .upper {
   text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 11px;
+  letter-spacing: 0.08em;
+  font-size: 12px;
 }
 
 .row {
@@ -86,8 +83,8 @@ button {
   background: var(--paper);
   border: 1px solid var(--ink);
   padding: 6px 12px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.02em;
   cursor: pointer;
   border-radius: 0;
 }
@@ -150,7 +147,7 @@ select {
   border-bottom: 1px solid var(--rule);
   padding: 5px 0;
   outline: none;
-  font-weight: 300;
+  font-weight: 400;
   border-radius: 0;
 }
 
@@ -190,8 +187,8 @@ select {
 }
 
 .wordmark {
-  font: 600 44px/1 var(--display);
-  letter-spacing: 0.06em;
+  font: 600 44px/1 var(--font);
+  letter-spacing: -0.01em;
   margin: 0;
 }
 
@@ -200,7 +197,7 @@ select {
   border: 0;
   padding: 0;
   text-decoration: none;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
 }
 
 /* ---- library ----------------------------------------------------------- */
@@ -224,14 +221,14 @@ select {
 
 select.lang {
   width: auto;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.02em;
 }
 
 .kicker {
-  font: 300 12px var(--mono);
+  font: 400 13px var(--font);
   text-transform: uppercase;
-  letter-spacing: 0.5em;
+  letter-spacing: 0.24em;
   margin: 18px 0 24px;
 }
 
@@ -266,13 +263,13 @@ select.lang {
 }
 
 .org-list li .link {
-  font-size: 14px;
-  font-weight: 400;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .org-list li .muted {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* ---- editor layout ----------------------------------------------------- */
@@ -293,8 +290,8 @@ select.lang {
 }
 
 .org-name {
-  font: 400 15px var(--display);
-  letter-spacing: 0.04em;
+  font: 500 16px var(--font);
+  letter-spacing: 0;
 }
 
 .topbar-actions {
@@ -337,8 +334,8 @@ select.lang {
   cursor: pointer;
   border: 1px solid var(--ink);
   padding: 6px 12px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  letter-spacing: 0.02em;
 }
 
 .menu summary::-webkit-details-marker {
@@ -378,7 +375,7 @@ select.lang {
   text-align: left;
   padding: 4px 0;
   letter-spacing: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .preview-bar {
@@ -515,7 +512,7 @@ select.lang {
   width: 16px;
   flex: none;
   padding: 0 !important;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--grey);
   display: inline-block;
   text-align: center;
@@ -541,7 +538,7 @@ select.lang {
 
 .count {
   margin-left: auto;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--grey);
   padding-left: 8px;
 }
@@ -553,17 +550,6 @@ select.lang {
   min-height: 0;
   overflow: hidden;
   background-color: var(--paper);
-  background-image:
-    linear-gradient(var(--grid-major) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
-    linear-gradient(var(--grid-minor) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
-  background-size:
-    100px 100px,
-    100px 100px,
-    20px 20px,
-    20px 20px;
-  background-position: -1px -1px;
 }
 
 .plan-box {
@@ -591,7 +577,7 @@ select.lang {
   grid-template-columns: auto auto;
   gap: 4px 10px;
   align-items: center;
-  font-size: 10px;
+  font-size: 11px;
   background: var(--paper);
   border: 1px solid var(--ink);
   padding: 8px 10px;
@@ -610,7 +596,7 @@ select.lang {
   grid-template-columns: repeat(4, auto);
   border: 1px solid var(--ink);
   background: var(--paper);
-  font-size: 11px;
+  font-size: 12px;
   max-width: calc(100% - 220px);
 }
 
@@ -626,7 +612,7 @@ select.lang {
 }
 
 .tb-cell .label {
-  font-size: 8px;
+  font-size: 9px;
   color: var(--grey);
 }
 
@@ -635,8 +621,8 @@ select.lang {
 }
 
 .tb-cell strong {
-  font: 600 14px var(--display);
-  letter-spacing: 0.04em;
+  font: 600 15px var(--font);
+  letter-spacing: 0;
 }
 
 /* ---- side pane --------------------------------------------------------- */
@@ -660,9 +646,9 @@ select.lang {
   border: 0;
   border-right: 1px solid var(--hair);
   padding: 10px 4px;
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -689,22 +675,22 @@ select.lang {
 }
 
 .crumbs {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--grey);
   margin-bottom: 14px;
 }
 
 .crumbs strong {
   color: var(--ink);
-  font-weight: 400;
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: var(--track);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .title-input {
-  font: 400 20px var(--display) !important;
-  letter-spacing: 0.02em;
+  font: 500 21px var(--font) !important;
+  letter-spacing: 0;
 }
 
 .field-row {
@@ -730,7 +716,7 @@ select.lang {
 
 .list-editor li::marker {
   color: var(--grey);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .list-editor li input {
@@ -768,7 +754,7 @@ select.lang {
 }
 
 .fillers .person {
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .assign {
@@ -821,7 +807,7 @@ select.lang {
 
 .person-roles {
   margin: 2px 0 4px 22px !important;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .history section {
@@ -870,7 +856,7 @@ select.lang {
   border: 0;
   padding: 6px 4px 6px 14px;
   letter-spacing: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .entry:hover:not(:disabled) {
@@ -884,15 +870,15 @@ select.lang {
 
 .entry .time {
   color: var(--grey);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .entry .who {
   grid-column: 2;
   color: var(--grey);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
 }
 
 .toast {
@@ -903,7 +889,7 @@ select.lang {
   background: var(--ink);
   color: var(--paper);
   padding: 10px 16px;
-  font-size: 12px;
+  font-size: 13px;
   z-index: 50;
   max-width: calc(100% - 32px);
 }
@@ -971,7 +957,7 @@ select.lang {
 }
 
 .small {
-  font-size: 11px;
+  font-size: 12px;
   margin: 0;
 }
 
@@ -979,7 +965,7 @@ select.lang {
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .peers li {

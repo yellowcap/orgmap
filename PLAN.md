@@ -133,10 +133,12 @@ Quiet, editorial, in the manner of architectural plan drawings:
 
 - White paper, black hairlines, greys (#888, #bbb, #dadada), one terracotta
   accent `#DF6236` for selection and focus.
-- Josefin Sans for display, Roboto Mono (light) for everything else; labels in
-  uppercase with wide tracking. Fonts are bundled so the app works offline.
-- The plan has a drafting grid, line weights by depth, dashed lines for core
-  roles and empty circles, a legend, and a title block ("Plankopf") with
+- IBM Plex Sans throughout (regular for text, medium and semibold for
+  emphasis); labels in uppercase with light tracking. The font is bundled so the
+  app works offline; it is open source (SIL Open Font License 1.1), with the
+  licence text in `public/licenses/`.
+- The plan has a plain white background, line weights by depth, dashed lines for
+  core roles and empty circles, a legend, and a title block ("Plankopf") with
   organisation, revision, date and last editor. Printing produces the plan with
   its title block on A4 landscape.
 
