@@ -19,13 +19,15 @@ interface TextFieldProps {
 export function TextField({ value, onCommit, placeholder, multiline, className, autoFocus, disabled, ...rest }: TextFieldProps) {
   const [draft, setDraft] = useState(value);
   const focused = useRef(false);
+  const cancelled = useRef(false);
 
   useEffect(() => {
     if (!focused.current) setDraft(value);
   }, [value]);
 
   const commit = () => {
-    const next = draft.trim();
+    const next = cancelled.current ? value : draft.trim();
+    cancelled.current = false;
     if (next !== value) onCommit(next);
     else setDraft(value);
   };
@@ -45,7 +47,7 @@ export function TextField({ value, onCommit, placeholder, multiline, className, 
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(e.target.value),
     onKeyDown: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       if (e.key === "Escape") {
-        setDraft(value);
+        cancelled.current = true; // the blur below still sees the old draft
         (e.target as HTMLElement).blur();
       } else if (e.key === "Enter" && (!multiline || e.metaKey || e.ctrlKey)) {
         e.preventDefault();
