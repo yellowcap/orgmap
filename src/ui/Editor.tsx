@@ -16,7 +16,7 @@ import { PeoplePanel } from "./PeoplePanel";
 import { HistoryPanel } from "./HistoryPanel";
 import { TitleBlock } from "./TitleBlock";
 import { LivePanel } from "./LivePanel";
-import { useSessionState } from "./hooks";
+import { useSessionState, useStoredFlag } from "./hooks";
 import type { SyncSession } from "../sync/session";
 
 /** Who else has a node selected, for markers on the plan and in the outline. */
@@ -45,6 +45,8 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
   const [highlightPersonId, setHighlightPersonId] = useState<string | null>(null);
   const [preview, setPreview] = useState<HistoryEntry | null>(null);
   const [notice, setNotice] = useState("");
+  const [showOutline, toggleOutline] = useStoredFlag("orgmap.panel.outline", true);
+  const [showSide, toggleSide] = useStoredFlag("orgmap.panel.side", true);
   const svgRef = useRef<SVGSVGElement>(null);
 
   // While previewing an old version, everything renders read-only from it.
@@ -210,7 +212,7 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
         </div>
       )}
 
-      <main className="workspace">
+      <main className={`workspace ${showOutline ? "" : "no-outline"} ${showSide ? "" : "no-side"}`}>
         <aside className="pane outline-pane">
           <Outline
             view={view}
@@ -243,6 +245,8 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
               {t("editor.wholeOrg")}
             </button>
           )}
+          <PanelToggle side="left" open={showOutline} label={t(showOutline ? "panel.hideOutline" : "panel.showOutline")} onToggle={toggleOutline} />
+          <PanelToggle side="right" open={showSide} label={t(showSide ? "panel.hideSide" : "panel.showSide")} onToggle={toggleSide} />
           <Legend />
           <TitleBlock view={view} live={live} org={org} focusName={focusName} preview={preview} />
         </section>
@@ -283,6 +287,15 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
         </div>
       )}
     </div>
+  );
+}
+
+/** Handle on the edge of the plan that hides or shows the panel next to it. */
+function PanelToggle({ side, open, label, onToggle }: { side: "left" | "right"; open: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button className={`panel-toggle ${side}`} onClick={onToggle} title={label} aria-label={label}>
+      {(side === "left") === open ? "‹" : "›"}
+    </button>
   );
 }
 

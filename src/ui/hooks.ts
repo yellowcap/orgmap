@@ -31,6 +31,27 @@ export function useAuthor(): [string, (name: string) => void] {
   return [author, update];
 }
 
+/** An on/off choice remembered in this browser. */
+export function useStoredFlag(key: string, initial: boolean): [boolean, () => void] {
+  const [on, setOn] = useState(() => {
+    try {
+      const stored = localStorage.getItem(key);
+      return stored === null ? initial : stored === "1";
+    } catch {
+      return initial;
+    }
+  });
+  const toggle = () => {
+    setOn(!on);
+    try {
+      localStorage.setItem(key, on ? "0" : "1");
+    } catch {
+      // Storage unavailable (private mode); the choice lives for this session only.
+    }
+  };
+  return [on, toggle];
+}
+
 const NO_SESSION = { status: "closed" as const, peers: [], error: null };
 
 /** Live session state (peers, status); a closed state when not sharing. */

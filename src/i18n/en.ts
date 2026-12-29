@@ -84,6 +84,10 @@ export const en = {
   "legend.coreRole": "Core role",
   "legend.emptyCircle": "Empty circle",
 
+  "panel.hideOutline": "Hide structure",
+  "panel.showOutline": "Show structure",
+  "panel.hideSide": "Hide details panel",
+  "panel.showSide": "Show details panel",
   "outline.title": "Structure",
   "outline.addTo": "Add to {name}",
   "outline.expand": "Expand",

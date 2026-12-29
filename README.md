@@ -15,7 +15,8 @@ for goals, roadmap and architecture.
 - Core roles per circle: Lead and Representative
 - People and role assignments with a focus
 - Plan view: zoomable circle packing styled as an architectural drawing, with
-  legend and title block; outline with drag-and-drop
+  legend and title block; outline with drag-and-drop;
+  side panels collapse to give the plan more room
 - Change log: every edit with author and time; undo/redo, preview any earlier
   version, restore it
 - Stored locally in the browser (IndexedDB), works offline

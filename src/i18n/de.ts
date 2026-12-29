@@ -83,6 +83,10 @@ export const de: Messages = {
   "legend.coreRole": "Kernrolle",
   "legend.emptyCircle": "Leerer Kreis",
 
+  "panel.hideOutline": "Struktur ausblenden",
+  "panel.showOutline": "Struktur einblenden",
+  "panel.hideSide": "Detailbereich ausblenden",
+  "panel.showSide": "Detailbereich einblenden",
   "outline.title": "Struktur",
   "outline.addTo": "Zu {name} hinzufügen",
   "outline.expand": "Aufklappen",

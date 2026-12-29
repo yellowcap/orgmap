@@ -83,6 +83,10 @@ export const fr: Messages = {
   "legend.coreRole": "Rôle clé",
   "legend.emptyCircle": "Cercle vide",
 
+  "panel.hideOutline": "Masquer la structure",
+  "panel.showOutline": "Afficher la structure",
+  "panel.hideSide": "Masquer le panneau de détails",
+  "panel.showSide": "Afficher le panneau de détails",
   "outline.title": "Structure",
   "outline.addTo": "Ajouter à {name}",
   "outline.expand": "Déplier",
