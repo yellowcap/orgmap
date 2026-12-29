@@ -12,7 +12,7 @@ function circle(name: string, purpose: string, roles: ExportedRole[], domains: s
 }
 
 // The same housing cooperative in each language, in this order:
-// organisation, its purpose; then each team or role with purpose and responsibilities.
+// organisation, its purpose; then each circle or role with purpose and responsibilities.
 const EXAMPLE_TEXT: Record<Lang, string[]> = {
   en: [
     "Example Cooperative", "Affordable, well-designed housing for the neighbourhood",

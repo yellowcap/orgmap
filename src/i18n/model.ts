@@ -32,7 +32,7 @@ export function coreRoleName(kind: RoleKind): string | undefined {
   return kind === "normal" ? undefined : t(`core.${kind}.name`);
 }
 
-/** Core roles with names and purposes in the current language, for adding to a team. */
+/** Core roles with names and purposes in the current language, for adding to a circle. */
 export function coreRoles(): { kind: CoreKind; name: string; purpose: string }[] {
   return CORE_KINDS.map((kind) => ({ kind, name: t(`core.${kind}.name`), purpose: t(`core.${kind}.purpose`) }));
 }

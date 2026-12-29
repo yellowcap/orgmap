@@ -6,7 +6,7 @@ import { it as itMessages } from "./it";
 import { detectLang, setLang, t } from "./index";
 import { formatLog } from "./model";
 import { OrgDoc, decodeMessage } from "../model/org";
-import { toCSV } from "../model/export";
+import { fromJSON, toCSV, toJSON, type ExportedOrg } from "../model/export";
 
 afterAll(() => setLang("en", false));
 
@@ -48,9 +48,9 @@ describe("i18n", () => {
   it("uses plural forms", () => {
     const org = OrgDoc.create({ name: "Acme", author: "Ada" });
     const root = org.view().root!.id;
-    const team = org.addNode(root, "circle", "Ops");
-    org.addNode(team, "role", "A");
-    org.remove(team);
+    const circle = org.addNode(root, "circle", "Ops");
+    org.addNode(circle, "role", "A");
+    org.remove(circle);
     setLang("it", false);
     expect(formatLog(org.history()[0].message)).toBe("Rimosso «Ops» e 1 elemento contenuto");
     setLang("en", false);
@@ -63,13 +63,32 @@ describe("i18n", () => {
     setLang("en", false);
   });
 
+  it("opens JSON exported when circles were still labelled teams", () => {
+    const node = { purpose: "", accountabilities: [], domains: [], policies: [], people: [] };
+    const old: ExportedOrg = {
+      format: "orgmap/v1",
+      exportedAt: "2026-11-01T00:00:00.000Z",
+      organisation: { id: "x", name: "Acme", vocabulary: { circle: "Team", role: "Role" } },
+      people: [],
+      structure: {
+        ...node,
+        name: "Acme",
+        type: "circle",
+        roles: [{ ...node, name: "Ops", type: "circle", roles: [{ ...node, name: "Support", type: "role" }] }],
+      },
+    };
+    const out = toJSON(fromJSON(old, "Ada").view());
+    expect(out.structure).toEqual(old.structure);
+    expect(out.organisation.vocabulary.circle).toBe("Circle");
+  });
+
   it("translates CSV headers", () => {
     const org = OrgDoc.create({ name: "Acme", author: "Ada" });
     setLang("fr", false);
     expect(toCSV(org.view()).split("\r\n")[0]).toBe(
       "Chemin,Nom,Type,Rôle clé,Raison d'être,Responsabilités,Périmètres de décision,Accords,Personnes",
     );
-    expect(t("vocab.circle")).toBe("Équipe");
+    expect(t("vocab.circle")).toBe("Cercle");
     setLang("en", false);
   });
 });

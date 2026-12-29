@@ -1,6 +1,6 @@
 # orgmap
 
-Map how a team organises itself — teams, roles, responsibilities, areas of
+Map how a team organises itself — circles, roles, responsibilities, areas of
 authority and who fills which role — in a browser, with nothing leaving the device unless you
 export it or start a live session.
 
@@ -10,9 +10,9 @@ for goals, roadmap and architecture.
 
 ## Features
 
-- Teams and roles with purpose, responsibilities, areas of authority and
+- Circles and roles with purpose, responsibilities, areas of authority and
   agreements
-- Core roles per team: Lead and Representative
+- Core roles per circle: Lead and Representative
 - People and role assignments with a focus
 - Plan view: zoomable circle packing styled as an architectural drawing, with
   legend and title block; outline with drag-and-drop
