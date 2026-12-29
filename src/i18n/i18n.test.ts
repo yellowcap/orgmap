@@ -84,7 +84,7 @@ describe("i18n", () => {
     expect(ops.type).toBe("circle");
     expect(ops).not.toHaveProperty("domains");
     expect(ops).not.toHaveProperty("policies");
-    expect(ops.roles).toEqual([{ ...node, name: "Support", type: "role" }, { ...node, name: "Lead", type: "role" }]);
+    expect(ops.roles).toEqual([{ ...node, notes: "", name: "Support", type: "role" }, { ...node, notes: "", name: "Lead", type: "role" }]);
     expect(out.organisation.vocabulary.circle).toBe("Circle");
   });
 
@@ -92,7 +92,7 @@ describe("i18n", () => {
     const org = OrgDoc.create({ name: "Acme", author: "Ada" });
     setLang("fr", false);
     expect(toCSV(org.view()).split("\r\n")[0]).toBe(
-      "Chemin,Nom,Type,Raison d'être,Responsabilités,Personnes",
+      "Chemin,Nom,Type,Raison d'être,Responsabilités,Personnes,Notes",
     );
     expect(t("vocab.circle")).toBe("Cercle");
     setLang("en", false);

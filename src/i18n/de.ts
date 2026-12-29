@@ -15,6 +15,7 @@ export const de: Messages = {
   "vocab.roles": "Rollen",
   "vocab.purpose": "Zweck",
   "vocab.accountabilities": "Verantwortlichkeiten",
+  "vocab.notes": "Notizen",
   "vocab.focus": "Fokus",
   "vocab.newCircle": "Neuer Kreis",
   "vocab.newRole": "Neue Rolle",
@@ -83,6 +84,17 @@ export const de: Messages = {
   "outline.expand": "Aufklappen",
   "outline.collapse": "Zuklappen",
   "peer.here": "{name} ist hier",
+
+  "notes.placeholder": "Notizen hinzufügen. Markdown geht: **fett**, - Listen, [Links](https://…)",
+  "notes.edit": "Bearbeiten",
+  "notes.done": "Fertig",
+  "notes.bold": "Fett",
+  "notes.italic": "Kursiv",
+  "notes.heading": "Überschrift",
+  "notes.list": "Liste",
+  "notes.link": "Link",
+  "notes.linkText": "Linktext",
+  "notes.image": "Bild",
 
   "inspector.type": "Art",
   "inspector.partOf": "Teil von",
@@ -185,6 +197,7 @@ export const de: Messages = {
   // addCoreRoles and kind: only in logs from versions that had core roles.
   "log.addCoreRoles": "Kernrollen zu „{name}“ hinzugefügt",
   "log.rename": "„{from}“ in „{to}“ umbenannt",
+  "log.notes": "Notizen von „{name}“ bearbeitet",
   "log.purpose": "Zweck von „{name}“ bearbeitet",
   "log.kind": "Rollenart von „{name}“ geändert",
   "log.changeType": "Art von „{name}“ geändert",

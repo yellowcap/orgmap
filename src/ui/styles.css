@@ -873,6 +873,150 @@ select.lang {
   margin-bottom: 20px;
 }
 
+.notes {
+  margin-bottom: 20px;
+}
+
+.notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+  margin-bottom: 4px;
+}
+
+.notes-tools {
+  display: flex;
+}
+
+.tool-B {
+  font-weight: 600;
+}
+
+.tool-I {
+  font-style: italic;
+}
+
+.notes textarea {
+  display: block;
+  border: 1px solid var(--rule);
+  padding: 8px 10px;
+}
+
+.notes textarea:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.notes-empty {
+  color: #b3b3b3;
+  font-style: italic;
+}
+
+.md {
+  overflow-wrap: anywhere;
+}
+
+.md.editable {
+  cursor: text;
+}
+
+.md > :first-child {
+  margin-top: 0;
+}
+
+.md > :last-child {
+  margin-bottom: 0;
+}
+
+.md p,
+.md ul,
+.md ol,
+.md blockquote,
+.md pre,
+.md table {
+  margin: 0 0 10px;
+}
+
+/* Single line breaks show as typed. */
+.md p {
+  white-space: pre-line;
+}
+
+.md h1,
+.md h2,
+.md h3,
+.md h4,
+.md h5,
+.md h6 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 16px 0 4px;
+}
+
+.md h1 {
+  font-size: 18px;
+}
+
+.md h2 {
+  font-size: 16px;
+}
+
+.md ul,
+.md ol {
+  padding-left: 20px;
+}
+
+.md .contains-task-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.md input[type="checkbox"] {
+  width: auto;
+  margin: 0 6px 0 0;
+}
+
+.md a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.md blockquote {
+  border-left: 2px solid var(--rule);
+  padding-left: 10px;
+  color: var(--ink-2);
+}
+
+.md code {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  background: var(--paper-2);
+}
+
+.md table {
+  border-collapse: collapse;
+}
+
+.md pre,
+.md table {
+  display: block;
+  overflow-x: auto;
+}
+
+.md th,
+.md td {
+  border: 1px solid var(--hair);
+  padding: 3px 8px;
+  text-align: left;
+}
+
+.md hr {
+  border: 0;
+  border-top: 1px solid var(--hair);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

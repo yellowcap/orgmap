@@ -13,6 +13,8 @@ export interface ExportedRole {
   type: "circle" | "role";
   purpose: string;
   accountabilities: string[];
+  /** Free-form Markdown; missing in files from earlier versions. */
+  notes?: string;
   people: { name: string; focus?: string }[];
   roles?: ExportedRole[];
 }
@@ -37,6 +39,7 @@ export function toJSON(view: OrgView): ExportedOrg {
       type: n.type,
       purpose: n.purpose,
       accountabilities: n.accountabilities,
+      notes: n.notes,
       people: n.fillers.map((f) => ({ name: names.get(f.personId) ?? "?", ...(f.focus ? { focus: f.focus } : {}) })),
     };
     if (n.type === "circle") out.roles = n.children.map(convert);
@@ -59,7 +62,7 @@ export function toJSON(view: OrgView): ExportedOrg {
 export function toCSV(view: OrgView): string {
   const names = new Map(view.people.map((p) => [p.id, p.name]));
   const v = vocabulary();
-  const header = [t("csv.path"), t("common.name"), t("csv.type"), v.purpose, v.accountabilities, t("csv.people")];
+  const header = [t("csv.path"), t("common.name"), t("csv.type"), v.purpose, v.accountabilities, t("csv.people"), v.notes];
   const rows: string[][] = [header];
   const walk = (n: OrgNode, path: string[]) => {
     rows.push([
@@ -69,6 +72,7 @@ export function toCSV(view: OrgView): string {
       n.purpose,
       n.accountabilities.join("\n"),
       n.fillers.map((f) => (names.get(f.personId) ?? "?") + (f.focus ? ` (${f.focus})` : "")).join("\n"),
+      n.notes,
     ]);
     n.children.forEach((c) => walk(c, [...path, n.name]));
   };
@@ -82,6 +86,7 @@ function vocabulary() {
     role: t("vocab.role"),
     purpose: t("vocab.purpose"),
     accountabilities: t("vocab.accountabilities"),
+    notes: t("vocab.notes"),
     focus: t("vocab.focus"),
   };
 }
@@ -115,6 +120,7 @@ export function fromJSON(data: ExportedOrg, author: string): OrgDoc {
     data.people?.forEach((p) => personId(p.name));
     const fill = (id: TreeID, r: ExportedRole) => {
       if (r.purpose) org.setPurpose(id, r.purpose);
+      if (r.notes) org.setNotes(id, r.notes);
       r.accountabilities?.forEach((text) => org.addListItem(id, "accountabilities", text));
       r.people?.forEach((p) => org.assign(id, personId(p.name), p.focus ?? ""));
       r.roles?.forEach((child) => {

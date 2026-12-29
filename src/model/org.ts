@@ -23,6 +23,8 @@ export interface OrgNode {
   type: NodeType;
   name: string;
   purpose: string;
+  /** Free-form Markdown. */
+  notes: string;
   accountabilities: string[];
   fillers: Filler[];
   children: OrgNode[];
@@ -211,6 +213,12 @@ export class OrgDoc {
     const n = this.node(id);
     if (n.purpose === purpose) return;
     this.change(msg("purpose", { name: n.name }), () => this.data(id).set("purpose", purpose));
+  }
+
+  setNotes(id: TreeID, notes: string) {
+    const n = this.node(id);
+    if (n.notes === notes) return;
+    this.change(msg("notes", { name: n.name }), () => this.data(id).set("notes", notes));
   }
 
   setType(id: TreeID, type: NodeType) {
@@ -552,6 +560,7 @@ function buildView(doc: LoroDoc): OrgView {
       type: t.children.length ? "circle" : ((m.type as NodeType) ?? "role"),
       name: (m.name as string) ?? "",
       purpose: (m.purpose as string) ?? "",
+      notes: (m.notes as string) ?? "",
       accountabilities: (m[LIST_KEYS.accountabilities] as string[]) ?? [],
       fillers: Object.entries(fillers).map(([personId, focus]) => ({ personId, focus })),
       children: [],

@@ -15,6 +15,7 @@ export const fr: Messages = {
   "vocab.roles": "Rôles",
   "vocab.purpose": "Raison d'être",
   "vocab.accountabilities": "Responsabilités",
+  "vocab.notes": "Notes",
   "vocab.focus": "Focus",
   "vocab.newCircle": "Nouveau cercle",
   "vocab.newRole": "Nouveau rôle",
@@ -83,6 +84,17 @@ export const fr: Messages = {
   "outline.expand": "Déplier",
   "outline.collapse": "Replier",
   "peer.here": "{name} est ici",
+
+  "notes.placeholder": "Ajouter des notes. Markdown possible : **gras**, - listes, [liens](https://…)",
+  "notes.edit": "Modifier",
+  "notes.done": "Terminé",
+  "notes.bold": "Gras",
+  "notes.italic": "Italique",
+  "notes.heading": "Titre",
+  "notes.list": "Liste",
+  "notes.link": "Lien",
+  "notes.linkText": "texte du lien",
+  "notes.image": "image",
 
   "inspector.type": "Type",
   "inspector.partOf": "Fait partie de",
@@ -185,6 +197,7 @@ export const fr: Messages = {
   // addCoreRoles and kind: only in logs from versions that had core roles.
   "log.addCoreRoles": "Rôles clés ajoutés à « {name} »",
   "log.rename": "« {from} » renommé en « {to} »",
+  "log.notes": "Notes de « {name} » modifiées",
   "log.purpose": "Raison d'être de « {name} » modifiée",
   "log.kind": "Type de rôle de « {name} » modifié",
   "log.changeType": "Type de « {name} » modifié",

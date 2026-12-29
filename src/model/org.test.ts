@@ -65,6 +65,16 @@ describe("OrgDoc structure", () => {
     expect(org.view().nodes.get(finance)?.accountabilities).toEqual(["Paying bills"]);
   });
 
+  it("keeps notes as Markdown, in the log and through undo", () => {
+    const { org, finance } = sample();
+    expect(org.view().nodes.get(finance)?.notes).toBe("");
+    org.setNotes(finance, "Ask **Bob**");
+    expect(org.view().nodes.get(finance)?.notes).toBe("Ask **Bob**");
+    expect(formatLog(org.history()[0].message)).toBe("Edited notes of “Finance”");
+    org.undo();
+    expect(org.view().nodes.get(finance)?.notes).toBe("");
+  });
+
   it("assigns people and cleans up when a person is removed", () => {
     const { org, finance } = sample();
     const bob = org.addPerson("Bob");
@@ -178,6 +188,7 @@ describe("files", () => {
     org.assign(finance, bob, "Mondays");
     org.addNode(ops, "role", "Shipping");
     org.addListItem(finance, "accountabilities", "Paying invoices");
+    org.setNotes(finance, "## Bank\n\n- **IBAN** in the safe");
     const json = toJSON(org.view());
     const copy = fromJSON(JSON.parse(JSON.stringify(json)), "Cy");
     const again = toJSON(copy.view());
@@ -194,7 +205,7 @@ describe("files", () => {
     org.addListItem(finance, "accountabilities", "Pay, on time");
     org.addListItem(finance, "accountabilities", "Budget");
     const csv = toCSV(org.view());
-    expect(csv.split("\r\n")[0]).toBe("Path,Name,Type,Purpose,Responsibilities,People");
-    expect(csv).toContain('Acme,Finance,Role,,"Pay, on time\nBudget",');
+    expect(csv.split("\r\n")[0]).toBe("Path,Name,Type,Purpose,Responsibilities,People,Notes");
+    expect(csv).toContain('Acme,Finance,Role,,"Pay, on time\nBudget",,');
   });
 });

@@ -10,7 +10,8 @@ for goals, roadmap and architecture.
 
 ## Features
 
-- Circles and roles with purpose and responsibilities
+- Circles and roles with purpose, responsibilities and free-form notes in
+  Markdown
 - People and role assignments with a focus
 - Plan view: zoomable circle packing styled as an architectural drawing, with
   legend; drag to pan, scroll or use the buttons to zoom; outline with drag-and-drop;
@@ -61,7 +62,9 @@ Bundled third-party work:
   [ibm-plex-sans-OFL.txt](public/licenses/ibm-plex-sans-OFL.txt).
 - [Loro](https://github.com/loro-dev/loro) (MIT), [d3-hierarchy](https://github.com/d3/d3-hierarchy)
   (ISC), [React](https://github.com/facebook/react) (MIT),
-  [Trystero](https://github.com/dmotz/trystero) (MIT).
+  [Trystero](https://github.com/dmotz/trystero) (MIT),
+  [react-markdown](https://github.com/remarkjs/react-markdown) (MIT),
+  [remark-gfm](https://github.com/remarkjs/remark-gfm) (MIT).
 
 ## Layout
 

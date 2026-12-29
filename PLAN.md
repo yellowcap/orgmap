@@ -36,7 +36,7 @@ result over as a file.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| **M1 Modelling** | Circles and roles; purpose, responsibilities; people and assignments with focus; circle-packing plan view and outline; change log with undo/redo, preview and restore; local persistence; `.orgmap`/JSON/CSV/SVG export, print; import and merge of files | **First version done** |
+| **M1 Modelling** | Circles and roles; purpose, responsibilities, Markdown notes; people and assignments with focus; circle-packing plan view and outline; change log with undo/redo, preview and restore; local persistence; `.orgmap`/JSON/CSV/SVG export, print; import and merge of files | **First version done** |
 | **M2 Peer-to-peer** | Live sync of the same document between browsers. Share link with the key in the URL fragment; encrypted direct connections (WebRTC via Trystero, public Nostr relays for signalling); presence (who is here, what they have selected); optional TURN settings for strict networks | **First version done** |
 | **M3 Workshop flow** | Guided steps for a coach-led session (e.g. tension harvest → activity cards → clustering → roles → consent check). **Designed with coaches first**; not started on purpose | After coach input |
 | Later | Fallback relay for networks that block WebRTC, hand-off adapters for specific tools (GlassFrog, Peerdom, Nestr), more templates, PWA install | Open |
@@ -48,7 +48,7 @@ result over as a file.
 - **One Loro document per organisation**, containing:
   - `meta` (map): id, createdAt, schemaVersion
   - `structure` (movable tree): one node per circle or role (roles are always leaves); node data holds
-    `type`, `name`, `purpose`, the list `acc`,
+    `type`, `name`, `purpose`, `notes` (Markdown), the list `acc`,
     and `fillers` (personId → focus)
   - `people` (map): personId → { name, createdAt }
 - **Mutations** live in `src/model/org.ts` (`OrgDoc`). Each one commits exactly
@@ -111,7 +111,7 @@ result over as a file.
   several, so single failures are harmless.
 - Anyone with the link can edit, and author names are self-declared. Fine for a
   workshop room; not an access-control system.
-- Text fields are last-writer-wins strings. Two people editing the same purpose
+- Text fields are last-writer-wins strings. Two people editing the same purpose or notes
   at the same moment keep only one version (the log shows both). Switch to
   `LoroText` if live co-editing of long text becomes a need.
 - Loro's WebAssembly is ~1.2 MB gzipped; acceptable for a tool used in sessions.

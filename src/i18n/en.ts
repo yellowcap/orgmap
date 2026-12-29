@@ -16,6 +16,7 @@ export const en = {
   "vocab.roles": "Roles",
   "vocab.purpose": "Purpose",
   "vocab.accountabilities": "Responsibilities",
+  "vocab.notes": "Notes",
   "vocab.focus": "Focus",
   "vocab.newCircle": "New circle",
   "vocab.newRole": "New role",
@@ -84,6 +85,17 @@ export const en = {
   "outline.expand": "Expand",
   "outline.collapse": "Collapse",
   "peer.here": "{name} is here",
+
+  "notes.placeholder": "Add notes. Markdown works: **bold**, - lists, [links](https://…)",
+  "notes.edit": "Edit",
+  "notes.done": "Done",
+  "notes.bold": "Bold",
+  "notes.italic": "Italic",
+  "notes.heading": "Heading",
+  "notes.list": "List",
+  "notes.link": "Link",
+  "notes.linkText": "link text",
+  "notes.image": "image",
 
   "inspector.type": "Type",
   "inspector.partOf": "Part of",
@@ -187,6 +199,7 @@ export const en = {
   // addCoreRoles and kind: only in logs from versions that had core roles.
   "log.addCoreRoles": "Added core roles to “{name}”",
   "log.rename": "Renamed “{from}” to “{to}”",
+  "log.notes": "Edited notes of “{name}”",
   "log.purpose": "Edited purpose of “{name}”",
   "log.kind": "Changed role type of “{name}”",
   "log.changeType": "Changed type of “{name}”",

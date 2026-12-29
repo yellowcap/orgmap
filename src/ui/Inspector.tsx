@@ -6,6 +6,7 @@ import type { ListField, NodeType, OrgDoc, OrgNode, OrgView } from "../model/org
 import { t, type MessageKey } from "../i18n";
 import { errorMessage } from "../i18n/model";
 import { ListEditor, TextField } from "./fields";
+import { Notes } from "./Notes";
 
 interface Props {
   org: OrgDoc;
@@ -144,6 +145,8 @@ export function Inspector({ org, view, node, readOnly, onSelect }: Props) {
           />
         </div>
       )}
+
+      <Notes value={node.notes} readOnly={readOnly} onCommit={(v) => org.setNotes(node.id, v)} />
 
       {!readOnly && (
         <div className="actions">
