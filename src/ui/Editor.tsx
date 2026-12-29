@@ -167,7 +167,6 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
           >
             <RedoIcon />
           </button>
-          <span className="sep" />
           <details className="menu">
             <summary className="icon-button" title={t("file.menu")} aria-label={t("file.menu")}>
               <SaveIcon />
@@ -184,7 +183,6 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
               <button onClick={importMerge}>{t("file.openMerge")}</button>
             </div>
           </details>
-          <span className="sep" />
           <LivePanel
             orgId={org.id}
             author={author}
@@ -194,7 +192,6 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
             onStopLive={onStopLive}
             onNewLink={onNewLink}
           />
-          <span className="sep" />
           <label className="inline author">
             <span className="label">{t("editor.you")}</span>
             <TextField value={author} placeholder={t("editor.yourName")} onCommit={onAuthorChange} aria-label={t("editor.yourName")} />

@@ -43,7 +43,7 @@ export function LivePanel({ orgId, author, session, isLive, onGoLive, onStopLive
 
   return (
     <details className="menu live">
-      <summary className={isLive ? "on" : ""}>
+      <summary>
         {isLive && <span className={`pulse ${others ? "ok" : ""}`} aria-hidden="true" />}
         {summary}
       </summary>
