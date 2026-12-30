@@ -83,6 +83,10 @@ export const fr: Messages = {
   "outline.addTo": "Ajouter à {name}",
   "outline.expand": "Déplier",
   "outline.collapse": "Replier",
+  "index.title": "Index",
+  "index.search": "Rechercher",
+  "index.placeholder": "Personnes, rôles, cercles…",
+  "index.empty": "Aucun résultat pour « {query} ».",
   "peer.here": "{name} est ici",
 
   "notes.placeholder": "Ajouter des notes. Markdown possible : **gras**, - listes, [liens](https://…)",
@@ -110,12 +114,19 @@ export const fr: Messages = {
   "inspector.removeConfirm": "Supprimer « {name} » ? Vous pourrez l'annuler.",
   "inspector.removeConfirmNested": "Supprimer « {name} » et tout son contenu ? Vous pourrez l'annuler.",
 
-  "people.hint": "Sélectionnez une personne pour voir ses rôles sur le plan.",
-  "people.highlight": "Mettre en évidence sur le plan",
-  "people.stopHighlight": "Ne plus mettre en évidence",
+  "people.hint": "Sélectionnez une personne pour ouvrir son profil et voir ses rôles sur le plan.",
   "people.remove": "Supprimer la personne",
   "people.removeConfirm": "Supprimer {name} et ses attributions ? Vous pourrez l'annuler.",
   "people.addPlaceholder": "Ajouter une personne…",
+
+  "profile.back": "Toutes les personnes",
+  "profile.title": "Profil",
+  "profile.open": "Ouvrir le profil",
+  "profile.noRoles": "Aucun rôle pour l'instant",
+  "count.roles.one": "{n} rôle",
+  "count.roles.other": "{n} rôles",
+  "count.circles.one": "{n} cercle",
+  "count.circles.other": "{n} cercles",
 
   "alloc.title": "Temps attribué",
   "alloc.ofFullTime": "{name} : pourcentage d'un plein temps",

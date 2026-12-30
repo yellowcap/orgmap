@@ -20,6 +20,8 @@ export function parsePercent(text: string): number | undefined {
 
 export interface PersonAllocation {
   roles: { node: OrgNode; focus: string; percent?: number }[];
+  /** In how many circles those roles are, not counting the circles around them. */
+  circles: number;
   total: number;
   /** Assignments without a percentage. */
   unset: number;
@@ -36,16 +38,27 @@ export function personAllocations(view: OrgView): Map<string, PersonAllocation> 
       roles.set(personId, [...(roles.get(personId) ?? []), { node, focus, percent }]);
     }
   }
-  return new Map(view.people.map((p) => [p.id, allocation(p, roles.get(p.id) ?? [])]));
+  return new Map(view.people.map((p) => [p.id, allocation(view, p, roles.get(p.id) ?? [])]));
 }
 
-function allocation(person: Person, roles: PersonAllocation["roles"]): PersonAllocation {
+/** A person's roles grouped by the circle they are in. */
+export function rolesByCircle(view: OrgView, roles: PersonAllocation["roles"]): { circle: OrgNode; roles: PersonAllocation["roles"] }[] {
+  const groups = new Map<OrgNode, PersonAllocation["roles"]>();
+  for (const r of roles) {
+    // A role that was turned into a circle keeps its people.
+    const circle = r.node.type === "circle" || !r.node.parentId ? r.node : view.nodes.get(r.node.parentId)!;
+    groups.set(circle, [...(groups.get(circle) ?? []), r]);
+  }
+  return [...groups].map(([circle, roles]) => ({ circle, roles }));
+}
+
+function allocation(view: OrgView, person: Person, roles: PersonAllocation["roles"]): PersonAllocation {
   const total = round(roles.reduce((sum, r) => sum + (r.percent ?? 0), 0));
   const unset = roles.filter((r) => r.percent === undefined).length;
   const difference = round(total - person.workload);
   const status =
     unset === roles.length ? "none" : difference > 0 ? "over" : difference === 0 ? "full" : unset ? "open" : "under";
-  return { roles, total, unset, difference, status };
+  return { roles, circles: rolesByCircle(view, roles).length, total, unset, difference, status };
 }
 
 /** Everything assigned in a circle and the circles inside it. */

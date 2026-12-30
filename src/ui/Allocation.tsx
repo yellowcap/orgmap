@@ -44,7 +44,13 @@ export function AllocationStatus({ a }: { a: PersonAllocation }) {
   else if (a.status !== "none") parts.push(t("alloc.total", { n: formatNumber(a.total) }));
   if (a.status === "over" || a.status === "under") parts.push(t(`alloc.${a.status}`, { n: formatNumber(Math.abs(a.difference)) }));
   if (a.unset) parts.push(tp("alloc.unset", a.unset));
-  return <span className={`alloc-status ${a.status}`}>{parts.join(" · ")}</span>;
+  return <span className={`alloc-status ${a.status}`}>{parts.join("\u00a0· ")}</span>;
+}
+
+/** "3 roles · 2 circles" */
+export function roleCounts(a: PersonAllocation): string {
+  if (!a.roles.length) return t("profile.noRoles");
+  return `${tp("count.roles", a.roles.length)} · ${tp("count.circles", a.circles)}`;
 }
 
 /** A circle's total in full-time positions; nothing while nobody is assigned. */

@@ -84,6 +84,10 @@ export const en = {
   "outline.addTo": "Add to {name}",
   "outline.expand": "Expand",
   "outline.collapse": "Collapse",
+  "index.title": "Index",
+  "index.search": "Search",
+  "index.placeholder": "Search people, roles, circles…",
+  "index.empty": "Nothing found for “{query}”.",
   "peer.here": "{name} is here",
 
   "notes.placeholder": "Add notes. Markdown works: **bold**, - lists, [links](https://…)",
@@ -111,12 +115,19 @@ export const en = {
   "inspector.removeConfirm": "Remove “{name}”? You can undo this.",
   "inspector.removeConfirmNested": "Remove “{name}” and everything inside it? You can undo this.",
 
-  "people.hint": "Select a person to see their roles on the plan.",
-  "people.highlight": "Highlight on plan",
-  "people.stopHighlight": "Stop highlighting",
+  "people.hint": "Select a person to open their profile and see their roles on the plan.",
   "people.remove": "Remove person",
   "people.removeConfirm": "Remove {name} and their assignments? You can undo this.",
   "people.addPlaceholder": "Add a person…",
+
+  "profile.back": "All people",
+  "profile.title": "Profile",
+  "profile.open": "Open profile",
+  "profile.noRoles": "No roles yet",
+  "count.roles.one": "{n} role",
+  "count.roles.other": "{n} roles",
+  "count.circles.one": "{n} circle",
+  "count.circles.other": "{n} circles",
 
   "alloc.title": "Allocated time",
   "alloc.ofFullTime": "{name}: percent of a full-time position",

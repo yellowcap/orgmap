@@ -15,9 +15,10 @@ interface Props {
   node: OrgNode;
   readOnly: boolean;
   onSelect: (id: TreeID | null) => void;
+  onOpenPerson: (id: string) => void;
 }
 
-export function Inspector({ org, view, node, readOnly, onSelect }: Props) {
+export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson }: Props) {
   const [error, setError] = useState("");
   const isCircle = node.type === "circle";
   const isRoot = node.parentId === null;
@@ -131,7 +132,9 @@ export function Inspector({ org, view, node, readOnly, onSelect }: Props) {
           <ul>
             {node.fillers.map((f) => (
               <li key={f.personId}>
-                <span className="person">{personName.get(f.personId) ?? "?"}</span>
+                <button className="link person" title={t("profile.open")} onClick={() => onOpenPerson(f.personId)}>
+                  {personName.get(f.personId) ?? "?"}
+                </button>
                 <TextField
                   value={f.focus}
                   placeholder={t("vocab.focus")}

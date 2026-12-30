@@ -83,6 +83,10 @@ export const de: Messages = {
   "outline.addTo": "Zu {name} hinzufügen",
   "outline.expand": "Aufklappen",
   "outline.collapse": "Zuklappen",
+  "index.title": "Index",
+  "index.search": "Suchen",
+  "index.placeholder": "Personen, Rollen, Kreise suchen…",
+  "index.empty": "Nichts gefunden für „{query}“.",
   "peer.here": "{name} ist hier",
 
   "notes.placeholder": "Notizen hinzufügen. Markdown geht: **fett**, - Listen, [Links](https://…)",
@@ -110,12 +114,19 @@ export const de: Messages = {
   "inspector.removeConfirm": "„{name}“ entfernen? Das lässt sich rückgängig machen.",
   "inspector.removeConfirmNested": "„{name}“ samt allem darin entfernen? Das lässt sich rückgängig machen.",
 
-  "people.hint": "Wähle eine Person, um ihre Rollen im Plan zu sehen.",
-  "people.highlight": "Im Plan hervorheben",
-  "people.stopHighlight": "Hervorhebung beenden",
+  "people.hint": "Wähle eine Person, um ihr Profil zu öffnen und ihre Rollen im Plan zu sehen.",
   "people.remove": "Person entfernen",
   "people.removeConfirm": "{name} mit allen Zuordnungen entfernen? Das lässt sich rückgängig machen.",
   "people.addPlaceholder": "Person hinzufügen…",
+
+  "profile.back": "Alle Personen",
+  "profile.title": "Profil",
+  "profile.open": "Profil öffnen",
+  "profile.noRoles": "Noch keine Rollen",
+  "count.roles.one": "{n} Rolle",
+  "count.roles.other": "{n} Rollen",
+  "count.circles.one": "{n} Kreis",
+  "count.circles.other": "{n} Kreise",
 
   "alloc.title": "Zugeteilte Zeit",
   "alloc.ofFullTime": "{name}: Prozent einer Vollzeitstelle",

@@ -111,19 +111,16 @@ export function Outline({ org, view, readOnly, selectedId, peerMarks, onSelect }
 
   return (
     <div className="outline">
-      <div className="pane-head">
-        <span className="label">{t("outline.title")}</span>
-        {!readOnly && (
-          <span className="row">
-            <button className="ghost" onClick={() => add("role")} title={t("outline.addTo", { name: target.name })}>
-              + {t("vocab.role")}
-            </button>
-            <button className="ghost" onClick={() => add("circle")} title={t("outline.addTo", { name: target.name })}>
-              + {t("vocab.circle")}
-            </button>
-          </span>
-        )}
-      </div>
+      {!readOnly && (
+        <div className="pane-head">
+          <button className="ghost" onClick={() => add("role")} title={t("outline.addTo", { name: target.name })}>
+            + {t("vocab.role")}
+          </button>
+          <button className="ghost" onClick={() => add("circle")} title={t("outline.addTo", { name: target.name })}>
+            + {t("vocab.circle")}
+          </button>
+        </div>
+      )}
       {error && <p className="error">{error}</p>}
       <ul className="tree">{row(view.root, 0)}</ul>
     </div>

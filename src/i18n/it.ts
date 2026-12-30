@@ -83,6 +83,10 @@ export const it: Messages = {
   "outline.addTo": "Aggiungi a {name}",
   "outline.expand": "Espandi",
   "outline.collapse": "Comprimi",
+  "index.title": "Indice",
+  "index.search": "Cerca",
+  "index.placeholder": "Cerca persone, ruoli, cerchi…",
+  "index.empty": "Nessun risultato per «{query}».",
   "peer.here": "{name} è qui",
 
   "notes.placeholder": "Aggiungi note. Puoi usare Markdown: **grassetto**, - elenchi, [link](https://…)",
@@ -110,12 +114,19 @@ export const it: Messages = {
   "inspector.removeConfirm": "Rimuovere «{name}»? Puoi annullare.",
   "inspector.removeConfirmNested": "Rimuovere «{name}» e tutto ciò che contiene? Puoi annullare.",
 
-  "people.hint": "Seleziona una persona per vedere i suoi ruoli nella pianta.",
-  "people.highlight": "Evidenzia nella pianta",
-  "people.stopHighlight": "Togli evidenziazione",
+  "people.hint": "Seleziona una persona per aprire il suo profilo e vedere i suoi ruoli nella pianta.",
   "people.remove": "Rimuovi persona",
   "people.removeConfirm": "Rimuovere {name} e le sue assegnazioni? Puoi annullare.",
   "people.addPlaceholder": "Aggiungi una persona…",
+
+  "profile.back": "Tutte le persone",
+  "profile.title": "Profilo",
+  "profile.open": "Apri profilo",
+  "profile.noRoles": "Ancora nessun ruolo",
+  "count.roles.one": "{n} ruolo",
+  "count.roles.other": "{n} ruoli",
+  "count.circles.one": "{n} cerchio",
+  "count.circles.other": "{n} cerchi",
 
   "alloc.title": "Tempo assegnato",
   "alloc.ofFullTime": "{name}: percentuale di un tempo pieno",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { OrgDoc } from "./org";
-import { circleAllocation, parsePercent, personAllocations } from "./allocation";
+import { circleAllocation, parsePercent, personAllocations, rolesByCircle } from "./allocation";
 import { fromJSON, toCSV, toJSON } from "./export";
 
 function sample() {
@@ -33,6 +33,20 @@ describe("allocation", () => {
     expect(status()).toMatchObject({ status: "over", difference: 10 });
     org.setWorkload(bea, 90);
     expect(status().status).toBe("full");
+  });
+
+  it("counts the circles a person has roles in", () => {
+    const { org, root, ops, books, events, bea, status } = sample();
+    expect(status()).toMatchObject({ circles: 2 });
+    expect(rolesByCircle(org.view(), status().roles).map((g) => [g.circle.id, g.roles.map((r) => r.node.id)])).toEqual(
+      expect.arrayContaining([[ops, [books]], [root, [events]]]),
+    );
+    org.move(events, ops);
+    expect(status()).toMatchObject({ circles: 1 });
+    org.setType(events, "circle"); // keeps its people
+    expect(status()).toMatchObject({ circles: 2 });
+    org.removePerson(bea);
+    expect(personAllocations(org.view()).size).toBe(0);
   });
 
   it("tells 0% from not set and clears", () => {

@@ -14,6 +14,10 @@ for goals, roadmap and architecture.
   Markdown
 - People and role assignments with a focus and a share of time, in percent of a
   full-time position; totals per person against their workload, and per circle
+- A profile for each person: their roles by circle, how many roles in how many
+  circles, and their total against their workload
+- Index of people, circles, roles and responsibilities with a search field
+  (Ctrl+K or ⌘K) that also looks into purposes and notes
 - Plan view: zoomable circle packing styled as an architectural drawing, with
   legend; drag to pan, scroll or use the buttons to zoom; outline with drag-and-drop;
   side panels collapse to give the plan more room
@@ -72,6 +76,8 @@ Bundled third-party work:
 ```
 src/model/   data layer, no UI
   org.ts       OrgDoc: the Loro document, all mutations, history
+  allocation.ts time shares, totals and circles per person
+  search.ts    the index and its search
   export.ts    JSON/CSV export, JSON import
   storage.ts   IndexedDB persistence
   templates.ts example organisation

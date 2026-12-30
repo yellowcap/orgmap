@@ -36,7 +36,7 @@ result over as a file.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| **M1 Modelling** | Circles and roles; purpose, responsibilities, Markdown notes; people and assignments with focus and time share; circle-packing plan view and outline; change log with undo/redo, preview and restore; local persistence; `.orgmap`/JSON/CSV/SVG export, print; import and merge of files | **First version done** |
+| **M1 Modelling** | Circles and roles; purpose, responsibilities, Markdown notes; people and assignments with focus and time share; circle-packing plan view and outline; index with search; personal profiles; change log with undo/redo, preview and restore; local persistence; `.orgmap`/JSON/CSV/SVG export, print; import and merge of files | **First version done** |
 | **M2 Peer-to-peer** | Live sync of the same document between browsers. Share link with the key in the URL fragment; encrypted direct connections (WebRTC via Trystero, public Nostr relays for signalling); presence (who is here, what they have selected); optional TURN settings for strict networks | **First version done** |
 | **M3 Workshop flow** | Guided steps for a coach-led session (e.g. tension harvest → activity cards → clustering → roles → consent check). **Designed with coaches first**; not started on purpose | After coach input |
 | Later | Fallback relay for networks that block WebRTC, hand-off adapters for specific tools (GlassFrog, Peerdom, Nestr), more templates, PWA install | Open |
@@ -93,7 +93,7 @@ result over as a file.
 ### Rules that keep peer-to-peer possible
 
 - All shared state lives in the Loro document; React state only holds per-viewer
-  things (selection, zoom, highlighted person, open tab).
+  things (selection, zoom, open profile, open tab, search).
 - Mutations are named functions with commit messages; no ad-hoc writes.
 - IDs are generated in the browser (Loro tree IDs, random UUIDs for people).
 - **Nothing outside a tree node references a tree node id.** Loro cannot revive

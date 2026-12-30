@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { TreeID } from "loro-crdt";
 import type { HistoryEntry, OrgDoc, OrgView } from "../model/org";
 import { formatDateTime, t } from "../i18n";
@@ -8,12 +9,14 @@ import { fileBaseName, toCSV, toJSON } from "../model/export";
 import { download, pickFile } from "./files";
 import { useOrgView } from "./hooks";
 import { autosave, importFile } from "./io";
-import { RedoIcon, SaveIcon, UndoIcon } from "./icons";
+import { RedoIcon, SaveIcon, SearchIcon, UndoIcon } from "./icons";
 import { TextField } from "./fields";
 import { PlanView } from "./PlanView";
+import { IndexPanel } from "./IndexPanel";
 import { Outline } from "./Outline";
 import { Inspector } from "./Inspector";
 import { PeoplePanel } from "./PeoplePanel";
+import { Profile } from "./Profile";
 import { HistoryPanel } from "./HistoryPanel";
 import { OrgOverview, TitleBlock } from "./TitleBlock";
 import { LivePanel } from "./LivePanel";
@@ -27,6 +30,8 @@ export type PeerMarks = Map<TreeID, { name: string; colour: string }[]>;
 export interface Focus {
   id: TreeID | null;
 }
+
+const SEARCH_KEYS = /Mac|iP(hone|ad)/.test(navigator.platform) ? "⌘K" : "Ctrl+K";
 
 type Tab = "details" | "people" | "log";
 
@@ -50,11 +55,15 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
   const focusId = focus.id;
   const setFocusId = (id: TreeID | null) => setFocus({ id });
   const [tab, setTab] = useState<Tab>("details");
-  const [highlightPersonId, setHighlightPersonId] = useState<string | null>(null);
+  const [leftTab, setLeftTab] = useState<"outline" | "index">("outline");
+  // The person whose profile is open; their roles are highlighted on the plan.
+  const [personId, setPersonId] = useState<string | null>(null);
   const [preview, setPreview] = useState<HistoryEntry | null>(null);
   const [notice, setNotice] = useState("");
   const [showOutline, toggleOutline] = useStoredFlag("orgmap.panel.outline", true);
   const [showSide, toggleSide] = useStoredFlag("orgmap.panel.side", true);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const sideRef = useRef<HTMLElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
   // While previewing an old version, everything renders read-only from it.
@@ -69,7 +78,8 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
   useEffect(() => {
     if (selectedId && !view.nodes.has(selectedId)) setSelectedId(null);
     if (focusId && !view.nodes.has(focusId)) setFocusId(null);
-  }, [view, selectedId, focusId]);
+    if (personId && !view.people.some((p) => p.id === personId)) setPersonId(null);
+  }, [view, selectedId, focusId, personId]);
 
   useEffect(() => session?.setSelection(selectedId), [session, selectedId]);
 
@@ -81,6 +91,26 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
     }
     return m;
   }, [sessionState.peers]);
+
+  const openSearch = () => {
+    // Rendered at once: the field has to be visible before it can take the focus.
+    flushSync(() => {
+      setLeftTab("index");
+      if (!showOutline) toggleOutline();
+    });
+    searchRef.current?.focus();
+    searchRef.current?.select();
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "k") return;
+      e.preventDefault();
+      openSearch();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   // Keyboard undo/redo, unless typing in a field.
   useEffect(() => {
@@ -111,6 +141,27 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
     if (id) setTab("details");
   };
 
+  /** Selects a node and zooms to the circle it is in. */
+  const goTo = (id: TreeID) => {
+    select(id);
+    const n = view.nodes.get(id);
+    const circle = n?.type === "circle" && n.children.length ? n : n?.parentId ? view.nodes.get(n.parentId) : null;
+    setFocusId(circle?.parentId ? circle.id : null);
+  };
+
+  const showSidePane = () => {
+    if (!showSide) toggleSide();
+    // On small screens it is far below the plan and the index.
+    if (matchMedia("(max-width: 820px)").matches) requestAnimationFrame(() => sideRef.current?.scrollIntoView());
+  };
+
+  const openPerson = (id: string) => {
+    setPersonId(id);
+    setTab("people");
+    setFocusId(null); // their roles can be anywhere
+    showSidePane();
+  };
+
   const exportAs = (kind: "orgmap" | "json" | "csv" | "svg") => {
     const base = fileBaseName(view);
     if (kind === "orgmap") download(`${base}.orgmap`, org.exportBytes() as BlobPart, "application/octet-stream");
@@ -139,6 +190,7 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
   };
 
   const selected = selectedId ? view.nodes.get(selectedId) ?? null : null;
+  const person = view.people.find((p) => p.id === personId);
   const focusName = focusId ? view.nodes.get(focusId)?.name : undefined;
 
   return (
@@ -149,6 +201,9 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
         </button>
         <span className="org-name">{live.root?.name}</span>
         <div className="topbar-actions">
+          <button className="icon-button" aria-label={t("index.search")} onClick={openSearch} title={`${t("index.search")} (${SEARCH_KEYS})`}>
+            <SearchIcon />
+          </button>
           <button
             className="icon-button"
             aria-label={t("editor.undo")}
@@ -225,19 +280,30 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
 
       <main className={`workspace ${showOutline ? "" : "no-outline"} ${showSide ? "" : "no-side"}`}>
         <aside className="pane outline-pane">
-          <Outline
-            view={view}
-            org={org}
-            readOnly={readOnly}
-            selectedId={selectedId}
-            peerMarks={peerMarks}
-            onSelect={(id) => {
-              select(id);
-              const n = view.nodes.get(id);
-              const circle = n?.type === "circle" && n.children.length ? n : n?.parentId ? view.nodes.get(n.parentId) : null;
-              setFocusId(circle?.parentId ? circle.id : null);
-            }}
-          />
+          <nav className="tabs" role="tablist">
+            {(["outline", "index"] as const).map((id) => (
+              <button key={id} role="tab" aria-selected={leftTab === id} className={leftTab === id ? "on" : ""} onClick={() => setLeftTab(id)}>
+                {t(`${id}.title`)}
+              </button>
+            ))}
+          </nav>
+          {/* Both stay mounted to keep the search and what is folded. */}
+          <div className="pane-scroll" hidden={leftTab !== "outline"}>
+            <Outline view={view} org={org} readOnly={readOnly} selectedId={selectedId} peerMarks={peerMarks} onSelect={goTo} />
+          </div>
+          <div className="pane-scroll" hidden={leftTab !== "index"}>
+            <IndexPanel
+              view={view}
+              inputRef={searchRef}
+              personId={tab === "people" ? personId : null}
+              selectedId={tab === "details" ? selectedId : null}
+              onOpenPerson={openPerson}
+              onOpenNode={(id) => {
+                goTo(id);
+                showSidePane();
+              }}
+            />
+          </div>
         </aside>
 
         <section className="plan-pane">
@@ -246,7 +312,7 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
             view={view}
             selectedId={selectedId}
             focus={focus}
-            highlightPersonId={highlightPersonId}
+            highlightPersonId={personId}
             peerMarks={peerMarks}
             onSelect={select}
             onFocus={setFocusId}
@@ -257,7 +323,7 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
           <TitleBlock view={view} live={live} org={org} focusName={focusName} preview={preview} />
         </section>
 
-        <aside className="pane side-pane">
+        <aside className="pane side-pane" ref={sideRef}>
           <nav className="tabs" role="tablist">
             {(["details", "people", "log"] as Tab[]).map((id) => (
               <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
@@ -268,23 +334,19 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
           <div className="tab-body">
             {tab === "details" &&
               (selected ? (
-                <Inspector key={selected.id} org={org} view={view} node={selected} readOnly={readOnly} onSelect={select} />
+                <Inspector key={selected.id} org={org} view={view} node={selected} readOnly={readOnly} onSelect={select} onOpenPerson={openPerson} />
               ) : (
                 <>
                   <OrgOverview view={view} live={live} org={org} preview={preview} />
                   <p className="muted hint">{t("editor.selectHint")}</p>
                 </>
               ))}
-            {tab === "people" && (
-              <PeoplePanel
-                org={org}
-                view={view}
-                readOnly={readOnly}
-                highlightPersonId={highlightPersonId}
-                onHighlight={setHighlightPersonId}
-                onSelectRole={select}
-              />
-            )}
+            {tab === "people" &&
+              (person ? (
+                <Profile key={person.id} org={org} view={view} person={person} readOnly={readOnly} onBack={() => setPersonId(null)} onSelectNode={select} />
+              ) : (
+                <PeoplePanel org={org} view={view} readOnly={readOnly} onOpen={openPerson} />
+              ))}
             {tab === "log" && <HistoryPanel org={org} live={live} preview={preview} onPreview={setPreview} />}
           </div>
         </aside>
