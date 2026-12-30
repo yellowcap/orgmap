@@ -1,4 +1,4 @@
-// Index of people, circles, roles and responsibilities with a search field.
+// Index of people, partners, circles, roles and responsibilities with a search field.
 
 import { useMemo, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import type { TreeID } from "loro-crdt";
@@ -7,17 +7,20 @@ import { personAllocations } from "../model/allocation";
 import { searchIndex } from "../model/search";
 import { t } from "../i18n";
 import { roleCounts } from "./Allocation";
+import { connectionCount } from "./PartnersPanel";
 
 interface Props {
   view: OrgView;
   inputRef: RefObject<HTMLInputElement | null>;
   personId: string | null;
+  partnerId: string | null;
   selectedId: TreeID | null;
   onOpenPerson: (id: string) => void;
+  onOpenPartner: (id: string) => void;
   onOpenNode: (id: TreeID) => void;
 }
 
-export function IndexPanel({ view, inputRef, personId, selectedId, onOpenPerson, onOpenNode }: Props) {
+export function IndexPanel({ view, inputRef, personId, partnerId, selectedId, onOpenPerson, onOpenPartner, onOpenNode }: Props) {
   const [query, setQuery] = useState("");
   const index = useMemo(() => searchIndex(view, query), [view, query]);
   const allocations = useMemo(() => personAllocations(view), [view]);
@@ -33,6 +36,12 @@ export function IndexPanel({ view, inputRef, personId, selectedId, onOpenPerson,
       title: t("tb.people"),
       items: index.people.map((p) => (
         <Entry key={p.id} on={personId === p.id} text={p.name} detail={roleCounts(allocations.get(p.id)!)} onOpen={() => onOpenPerson(p.id)} />
+      )),
+    },
+    {
+      title: t("vocab.partners"),
+      items: index.partners.map(({ partner: p, excerpt }) => (
+        <Entry key={p.id} on={partnerId === p.id} text={p.name} detail={excerpt ?? connectionCount(view, p.id)} onOpen={() => onOpenPartner(p.id)} />
       )),
     },
     ...(["circles", "roles"] as const).map((key) => ({

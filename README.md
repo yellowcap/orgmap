@@ -16,7 +16,9 @@ for goals, roadmap and architecture.
   full-time position; totals per person against their workload, and per circle
 - A profile for each person: their roles by circle, how many roles in how many
   circles, and their total against their workload
-- Index of people, circles, roles and responsibilities with a search field
+- Partners outside the organisation, connected to the roles that work with them;
+  a switch shows them around the plan with a fine curved line to each role
+- Index of people, partners, circles, roles and responsibilities with a search field
   (Ctrl+K or ⌘K) that also looks into purposes and notes
 - Plan view: zoomable circle packing styled as an architectural drawing, with
   legend; drag to pan, scroll or use the buttons to zoom; outline with drag-and-drop;
@@ -54,6 +56,7 @@ changes before it applies them, and they are one step to undo.
 | Purpose, Notes | Text; notes are Markdown |
 | Responsibilities | One per line |
 | People | One per line: `Bea`, `Bea (40%)`, `Bea (40%, Mondays)`. A new name adds a person |
+| Partners | For roles. One per line: `City Bank` or `City Bank (Loan)`. A new name adds a partner |
 | ID | Ties the row to the map. Leave it as it is, and blank in new rows |
 
 - Add a row for a new circle or role; delete a row to remove one. The order of the rows does
@@ -64,7 +67,7 @@ changes before it applies them, and they are one step to undo.
 - The separator is a semicolon or a comma, whichever Excel is likely to expect; both can be read.
 - An apostrophe before `-`, `=`, `+` or `@` keeps spreadsheets from taking the
   text for a formula. It is dropped when the file is read.
-- Not in the file: workloads and people without a role.
+- Not in the file: workloads, what partners do and their contacts, and people and partners without a role.
 
 ## Development
 
@@ -116,5 +119,6 @@ src/sync/    live sessions
   link.ts      share links, room keys, network settings
 src/ui/      React components
   PlanView.tsx circle-packing plan
+  partnerLayout.ts places partners around the plan and routes their lines
   Editor.tsx   main screen
 ```

@@ -9,6 +9,7 @@ import type { TreeID } from "loro-crdt";
 import type { OrgNode, OrgView } from "../model/org";
 import { t } from "../i18n";
 import type { Focus, PeerMarks } from "./Editor";
+import { labelDiscs, lineRouter, placePartners, type Disc } from "./partnerLayout";
 import { useCamera } from "./useCamera";
 
 const SIZE = 1000;
@@ -29,6 +30,11 @@ const PLAN_CSS = `
 .plan .clabel { text-transform: uppercase; font-weight: 500; letter-spacing: 0.1em; }
 .plan .rlabel { font-weight: 400; }
 .plan .meta { fill: #888; font-weight: 400; }
+.plan .partner { stroke-width: 0.9; stroke: #333; stroke-dasharray: 5 3; fill: #fff; }
+.plan .partner.sel { stroke: #DF6236; stroke-width: 2; }
+.plan .link { fill: none; stroke: #999; stroke-width: 0.9; vector-effect: non-scaling-stroke; pointer-events: none; }
+.plan .link.dim { stroke: #dadada; }
+.plan .link.on { stroke: #DF6236; stroke-width: 1.4; }
 .plan .peer { fill: none; stroke-width: 1.5; stroke-dasharray: 1 3; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 .plan .peer-name { font-weight: 500; }
 `;
@@ -41,12 +47,17 @@ interface Props {
   focus: Focus;
   highlightPersonId: string | null;
   peerMarks?: PeerMarks;
+  showPartners: boolean;
+  /** Their lines and roles stand out. */
+  activePartnerId: string | null;
+  activeRoleId: TreeID | null;
   onSelect: (id: TreeID | null) => void;
+  onOpenPartner: (id: string) => void;
   onFocus: (id: TreeID | null) => void;
 }
 
 export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
-  { view, selectedId, focus, highlightPersonId, peerMarks, onSelect, onFocus },
+  { view, selectedId, focus, highlightPersonId, peerMarks, showPartners, activePartnerId, activeRoleId, onSelect, onOpenPartner, onFocus },
   ref,
 ) {
   const layout = useMemo(() => {
@@ -64,16 +75,33 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
     return m;
   }, [layout]);
 
+  const partners = useMemo(() => {
+    if (!layout || !showPartners) return null;
+    const leaves = layout.leaves();
+    const linked = view.partners.map((p) => leaves.filter((d) => d.data.partners.some((c) => c.partnerId === p.id)));
+    const discs = placePartners(layout, linked);
+    const labels = layout.descendants().flatMap((d) => (d.children ? labelDiscs(d, d.data.name) : []));
+    const line = lineRouter(layout, leaves, labels);
+    return {
+      discs: view.partners.map((partner, i) => ({ partner, ...discs[i] })),
+      lines: view.partners.flatMap((p, i) => linked[i].map((d) => ({ partnerId: p.id, roleId: d.data.id, path: line(discs[i], d) }))),
+      // How far the outermost partner is from the centre.
+      radius: Math.max(...discs.map((d) => Math.hypot(d.x - layout.x, d.y - layout.y) + d.r)),
+    };
+  }, [layout, view.partners, showPartners]);
+
   const people = useMemo(() => new Map(view.people.map((p) => [p.id, p.name])), [view.people]);
 
   // Zoom target: the focused circle (or the root).
   const target = (focus.id && byId.get(focus.id)) || layout;
+  const wholeW = partners ? partners.radius * 2.14 : (SIZE / 2) * FIT;
+  const targetW = target && (target === layout ? wholeW : target.r * FIT);
   const box = useRef<HTMLDivElement>(null);
   const limits = useMemo(() => {
     const smallest = Math.min(SIZE / 2, ...(layout?.descendants().map((d) => d.r) ?? []));
-    return { minW: Math.min(smallest * FIT, SIZE / 8), maxW: (SIZE / 2) * FIT * 1.5, size: SIZE };
-  }, [layout]);
-  const { cam, zoomBy } = useCamera(box, target ? [target.x, target.y, target.r * FIT] : [SIZE / 2, SIZE / 2, SIZE], focus, limits);
+    return { minW: Math.min(smallest * FIT, SIZE / 8), maxW: wholeW * 1.5, size: SIZE };
+  }, [layout, wholeW]);
+  const { cam, zoomBy } = useCamera(box, target && targetW ? [target.x, target.y, targetW] : [SIZE / 2, SIZE / 2, SIZE], focus, limits);
   const [cx, cy, w] = cam;
 
   // Screen pixels per user unit, for label sizing and culling.
@@ -92,9 +120,43 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
   const clabel = 11 / k; // circle label size in user units (11px on screen)
   const rlabel = 12 / k;
 
+  const active = partners?.lines.filter((l) => l.partnerId === activePartnerId || l.roleId === activeRoleId) ?? [];
+
   const clickBackground = () => {
     onSelect(null);
     if (target?.parent) onFocus(target.parent.data.id);
+  };
+
+  const shape = (d: PackNode) => {
+    const n = d.data;
+    const isCircle = n.type === "circle";
+    const hl =
+      (highlightPersonId && n.fillers.some((f) => f.personId === highlightPersonId)) ||
+      (activePartnerId && n.partners.some((c) => c.partnerId === activePartnerId));
+    const cls = [
+      "n",
+      isCircle ? "circle" : "role",
+      `d${Math.min(d.depth, 2)}`,
+      hl ? "hl" : "",
+      selectedId === n.id ? "sel" : "",
+    ].join(" ");
+    return (
+      <circle
+        key={n.id}
+        className={cls}
+        cx={d.x}
+        cy={d.y}
+        r={d.r}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect(n.id);
+          // Not again for the circle already in focus, to keep a view set by hand.
+          if (isCircle && n.children.length && d !== target) onFocus(n.id);
+        }}
+      >
+        <title>{n.name}</title>
+      </circle>
+    );
   };
 
   return (
@@ -126,35 +188,31 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
             })}
         </defs>
 
-        {nodes.map((d) => {
-          const n = d.data;
-          const isCircle = n.type === "circle";
-          const hl = highlightPersonId && n.fillers.some((f) => f.personId === highlightPersonId);
-          const cls = [
-            "n",
-            isCircle ? "circle" : "role",
-            `d${Math.min(d.depth, 2)}`,
-            hl ? "hl" : "",
-            selectedId === n.id ? "sel" : "",
-          ].join(" ");
-          return (
-            <circle
-              key={n.id}
-              className={cls}
-              cx={d.x}
-              cy={d.y}
-              r={d.r}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(n.id);
-                // Not again for the circle already in focus, to keep a view set by hand.
-                if (isCircle && n.children.length && d !== target) onFocus(n.id);
-              }}
-            >
-              <title>{n.name}</title>
-            </circle>
-          );
-        })}
+        {nodes.filter((d) => d.children).map(shape)}
+        {partners?.lines.map((l) => (
+          <path
+            key={`${l.partnerId}-${l.roleId}`}
+            className={`link ${active.includes(l) ? "on" : active.length ? "dim" : ""}`}
+            d={l.path}
+          />
+        ))}
+        {nodes.filter((d) => !d.children).map(shape)}
+
+        {partners?.discs.map(({ partner, x, y, r }) => (
+          <circle
+            key={partner.id}
+            className={`n partner ${partner.id === activePartnerId ? "sel" : ""}`}
+            cx={x}
+            cy={y}
+            r={r}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenPartner(partner.id);
+            }}
+          >
+            <title>{partner.name}</title>
+          </circle>
+        ))}
 
         {peerMarks &&
           nodes.flatMap((d) =>
@@ -193,12 +251,17 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
             <RoleLabel
               key={`l-${n.id}`}
               d={d}
+              name={n.name}
+              isCircle={n.type === "circle"}
               k={k}
               size={rlabel}
               people={n.fillers.map((f) => people.get(f.personId) ?? "?")}
             />
           );
         })}
+        {partners?.discs.map((d) =>
+          d.r * k < 16 ? null : <RoleLabel key={d.partner.id} d={d} name={d.partner.name} isCircle={false} k={k} size={rlabel} people={[]} />,
+        )}
       </svg>
     </div>
     <div className="zoom-controls">
@@ -216,17 +279,15 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
   );
 });
 
-function RoleLabel({ d, k, size, people }: { d: PackNode; k: number; size: number; people: string[] }) {
-  const n = d.data;
-  const isCircle = n.type === "circle";
+function RoleLabel({ d, name, isCircle, k, size, people }: { d: Disc; name: string; isCircle: boolean; k: number; size: number; people: string[] }) {
   // Average character width in em for IBM Plex Sans;
   // circle names are tracked capitals. Shrink (down to 8px on screen)
   // so the longest word fits, then wrap and truncate what still does not.
   const charW = isCircle ? 0.72 : 0.5;
-  const longest = Math.max(...n.name.split(/\s+/).map((w) => w.length), 1);
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length), 1);
   size = Math.max(Math.min(size, (d.r * 1.7) / (longest * charW)), Math.min(size, 8 / k));
   const maxChars = Math.max(4, Math.floor((d.r * 1.7) / (size * charW)));
-  const lines = wrap(isCircle ? n.name.toUpperCase() : n.name, maxChars, 3);
+  const lines = wrap(isCircle ? name.toUpperCase() : name, maxChars, 3);
   const showMeta = d.r * k > 34;
   const meta = people.length ? initials(people) : "";
   const lineH = size * 1.25;

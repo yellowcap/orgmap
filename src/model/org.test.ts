@@ -206,7 +206,77 @@ describe("files", () => {
     org.addListItem(finance, "accountabilities", "Pay, on time");
     org.addListItem(finance, "accountabilities", "Budget");
     const csv = toCSV(org.view(), org.versionTag(), ",");
-    expect(csv.split("\r\n")[0]).toBe("Name,Part of,Type,Purpose,Responsibilities,People,Notes,ID (do not change)");
-    expect(csv).toContain(`Finance,Acme,Role,,"Pay, on time\nBudget",,,${finance}`);
+    expect(csv.split("\r\n")[0]).toBe("Name,Part of,Type,Purpose,Responsibilities,People,Notes,Partners,ID (do not change)");
+    expect(csv).toContain(`Finance,Acme,Role,,"Pay, on time\nBudget",,,,${finance}`);
+  });
+});
+
+describe("partners", () => {
+  function connected() {
+    const s = sample();
+    const bank = s.org.addPartner("Bank");
+    s.org.setPartnerField(bank, "about", "Lends money");
+    s.org.connectPartner(s.finance, bank, "Loan");
+    return { ...s, bank };
+  }
+  const partnersOf = (org: OrgDoc, name: string) => [...org.view().nodes.values()].find((n) => n.name === name)!.partners;
+
+  it("connects partners to roles, not to circles, and never twice", () => {
+    const { org, ops, finance, bank } = connected();
+    const n = org.history().length;
+    org.connectPartner(finance, bank, "again");
+    org.connectPartner(ops, bank);
+    expect(org.history().length).toBe(n);
+    expect(org.view().nodes.get(finance)!.partners).toEqual([{ partnerId: bank, note: "Loan" }]);
+    expect(org.view().nodes.get(ops)!.partners).toEqual([]);
+    org.setConnectionNote(finance, bank, "");
+    expect(org.view().nodes.get(finance)!.partners).toEqual([{ partnerId: bank, note: "" }]);
+    org.disconnectPartner(finance, bank);
+    expect(org.view().nodes.get(finance)!.partners).toEqual([]);
+  });
+
+  it("removes a partner with its connections, and undo brings both back", () => {
+    const { org, bank } = connected();
+    org.removePartner(bank);
+    expect(org.view().partners).toEqual([]);
+    expect(partnersOf(org, "Finance")).toEqual([]);
+    org.undo();
+    expect(org.view().partners).toEqual([{ id: bank, name: "Bank", about: "Lends money", contact: "" }]);
+    expect(partnersOf(org, "Finance")).toEqual([{ partnerId: bank, note: "Loan" }]);
+  });
+
+  it("keeps connections when a removed role comes back", () => {
+    const { org, finance, bank } = connected();
+    org.remove(finance);
+    org.undo();
+    expect(partnersOf(org, "Finance")).toEqual([{ partnerId: bank, note: "Loan" }]);
+  });
+
+  it("merges connections made at the same time, and drops those to a partner removed meanwhile", () => {
+    const { org, finance, bank } = connected();
+    const city = org.addPartner("City");
+    const copy = OrgDoc.fromBytes(org.exportBytes(), "Bob");
+    const auditor = copy.addPartner("Auditor");
+    copy.connectPartner(finance, auditor);
+    copy.connectPartner(finance, city);
+    org.removePartner(city);
+    org.setConnectionNote(finance, bank, "Mortgage");
+    org.merge(copy.exportBytes());
+    expect(partnersOf(org, "Finance")).toEqual([
+      { partnerId: bank, note: "Mortgage" },
+      { partnerId: auditor, note: "" },
+    ]);
+  });
+
+  it("survives a JSON round trip and shows in CSV", () => {
+    const { org, bank } = connected();
+    org.setPartnerField(bank, "contact", "Sara");
+    org.addPartner("City");
+    const json = toJSON(org.view());
+    const again = toJSON(fromJSON(JSON.parse(JSON.stringify(json)), "Bob").view());
+    expect(again.partners).toEqual([{ name: "Bank", about: "Lends money", contact: "Sara" }, { name: "City" }]);
+    expect(again.structure).toEqual(json.structure);
+    expect(json.structure!.roles![0].partners).toEqual([{ name: "Bank", note: "Loan" }]);
+    expect(toCSV(org.view(), org.versionTag())).toContain("Bank (Loan)");
   });
 });

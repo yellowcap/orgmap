@@ -93,7 +93,7 @@ describe("i18n", () => {
     const org = OrgDoc.create({ name: "Acme", author: "Ada" });
     setLang("fr", false);
     expect(toCSV(org.view(), org.versionTag()).split("\r\n")[0]).toBe(
-      "Nom;Fait partie de;Type;Raison d'être;Responsabilités;Personnes;Notes;ID (ne pas modifier)",
+      "Nom;Fait partie de;Type;Raison d'être;Responsabilités;Personnes;Notes;Partenaires;ID (ne pas modifier)",
     );
     expect(t("vocab.circle")).toBe("Cercle");
     setLang("en", false);

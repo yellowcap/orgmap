@@ -17,6 +17,8 @@ export interface ExportedRole {
   notes?: string;
   /** `percent` is the share of a full-time position. */
   people: { name: string; focus?: string; percent?: number }[];
+  /** Partners this role works with, and on what; missing if there are none. */
+  partners?: { name: string; note?: string }[];
   roles?: ExportedRole[];
 }
 
@@ -30,11 +32,14 @@ export interface ExportedOrg {
   };
   /** `workload` is in percent of a full-time position; 100 if missing. */
   people: { name: string; workload?: number }[];
+  /** People and organisations outside this one; missing in files from earlier versions. */
+  partners?: { name: string; about?: string; contact?: string }[];
   structure: ExportedRole | null;
 }
 
 export function toJSON(view: OrgView): ExportedOrg {
   const names = new Map(view.people.map((p) => [p.id, p.name]));
+  const partnerNames = new Map(view.partners.map((p) => [p.id, p.name]));
   const convert = (n: OrgNode): ExportedRole => {
     const out: ExportedRole = {
       name: n.name,
@@ -44,6 +49,7 @@ export function toJSON(view: OrgView): ExportedOrg {
       notes: n.notes,
       people: n.fillers.map((f) => ({ name: names.get(f.personId) ?? "?", ...(f.focus ? { focus: f.focus } : {}), ...(f.percent === undefined ? {} : { percent: f.percent }) })),
     };
+    if (n.partners.length) out.partners = n.partners.map((c) => ({ name: partnerNames.get(c.partnerId)!, ...(c.note ? { note: c.note } : {}) }));
     if (n.type === "circle") out.roles = n.children.map(convert);
     return out;
   };
@@ -56,6 +62,7 @@ export function toJSON(view: OrgView): ExportedOrg {
       vocabulary: vocabulary(),
     },
     people: view.people.map((p) => ({ name: p.name, workload: p.workload })),
+    partners: view.partners.map(({ name, about, contact }) => ({ name, ...(about ? { about } : {}), ...(contact ? { contact } : {}) })),
     structure: view.root ? convert(view.root) : null,
   };
 }
@@ -97,6 +104,16 @@ export function fromJSON(data: ExportedOrg, author: string): OrgDoc {
       const id = personId(p.name);
       if (p.workload !== undefined) org.setWorkload(id, p.workload);
     });
+    const partners = new Map<string, string>();
+    const partnerId = (name: string) => {
+      if (!partners.has(name)) partners.set(name, org.addPartner(name));
+      return partners.get(name)!;
+    };
+    data.partners?.forEach((p) => {
+      const id = partnerId(p.name);
+      if (p.about) org.setPartnerField(id, "about", p.about);
+      if (p.contact) org.setPartnerField(id, "contact", p.contact);
+    });
     const fill = (id: TreeID, r: ExportedRole) => {
       if (r.purpose) org.setPurpose(id, r.purpose);
       if (r.notes) org.setNotes(id, r.notes);
@@ -105,6 +122,7 @@ export function fromJSON(data: ExportedOrg, author: string): OrgDoc {
         org.assign(id, personId(p.name), p.focus ?? "");
         org.setPercent(id, personId(p.name), p.percent);
       });
+      r.partners?.forEach((p) => org.connectPartner(id, partnerId(p.name), p.note));
       r.roles?.forEach((child) => {
         const childId = org.addNode(id, child.type === "circle" || child.roles?.length ? "circle" : "role", child.name);
         fill(childId, child);

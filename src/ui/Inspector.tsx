@@ -16,9 +16,10 @@ interface Props {
   readOnly: boolean;
   onSelect: (id: TreeID | null) => void;
   onOpenPerson: (id: string) => void;
+  onOpenPartner: (id: string) => void;
 }
 
-export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson }: Props) {
+export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson, onOpenPartner }: Props) {
   const [error, setError] = useState("");
   const isCircle = node.type === "circle";
   const isRoot = node.parentId === null;
@@ -56,6 +57,8 @@ export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson }:
 
   const assigned = new Set(node.fillers.map((f) => f.personId));
   const unassigned = view.people.filter((p) => !assigned.has(p.id));
+  const connected = new Set(node.partners.map((c) => c.partnerId));
+  const partnerName = new Map(view.partners.map((p) => [p.id, p.name]));
   const personName = new Map(view.people.map((p) => [p.id, p.name]));
 
   return (
@@ -152,11 +155,48 @@ export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson }:
               </li>
             ))}
           </ul>
-          <AssignPerson
+          <Picker
+            id="people-options"
+            placeholder={t("inspector.assignPlaceholder")}
+            action={t("inspector.assign")}
             options={unassigned}
-            onAssign={(id) => org.assign(node.id, id)}
+            onPick={(id) => org.assign(node.id, id)}
             onCreate={(name) =>
               org.batch({ key: "personAddAssign", values: { person: name, name: node.name } }, () => org.assign(node.id, org.addPerson(name)))
+            }
+          />
+        </div>
+      )}
+
+      {!isCircle && (
+        <div className="fillers partner-fillers">
+          <span className="label">{t("vocab.partners")}</span>
+          <ul>
+            {node.partners.map((c) => (
+              <li key={c.partnerId}>
+                <button className="link person" title={t("partner.open")} onClick={() => onOpenPartner(c.partnerId)}>
+                  {partnerName.get(c.partnerId)}
+                </button>
+                <TextField
+                  value={c.note}
+                  placeholder={t("partner.note")}
+                  aria-label={t("partner.noteOf", { partner: partnerName.get(c.partnerId) ?? "?", name: node.name })}
+                  onCommit={(v) => org.setConnectionNote(node.id, c.partnerId, v)}
+                />
+                <button className="ghost icon" data-edit onClick={() => org.disconnectPartner(node.id, c.partnerId)} title={t("inspector.disconnect")}>
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Picker
+            id="partner-options"
+            placeholder={t("inspector.connectPlaceholder")}
+            action={t("inspector.connect")}
+            options={view.partners.filter((p) => !connected.has(p.id))}
+            onPick={(id) => org.connectPartner(node.id, id)}
+            onCreate={(name) =>
+              org.batch({ key: "partnerAddConnect", values: { partner: name, name: node.name } }, () => org.connectPartner(node.id, org.addPartner(name)))
             }
           />
         </div>
@@ -193,13 +233,20 @@ export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson }:
   );
 }
 
-function AssignPerson({
+/** Picks one of `options` by name, or creates a new one. */
+function Picker({
+  id,
+  placeholder,
+  action,
   options,
-  onAssign,
+  onPick,
   onCreate,
 }: {
+  id: string;
+  placeholder: string;
+  action: string;
   options: { id: string; name: string }[];
-  onAssign: (id: string) => void;
+  onPick: (id: string) => void;
   onCreate: (name: string) => void;
 }) {
   const [draft, setDraft] = useState("");
@@ -207,16 +254,16 @@ function AssignPerson({
     const name = draft.trim();
     if (!name) return;
     const match = options.find((p) => p.name.toLowerCase() === name.toLowerCase());
-    if (match) onAssign(match.id);
+    if (match) onPick(match.id);
     else onCreate(name);
     setDraft("");
   };
   return (
     <div className="assign">
       <input
-        list="people-options"
+        list={id}
         value={draft}
-        placeholder={t("inspector.assignPlaceholder")}
+        placeholder={placeholder}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
@@ -225,13 +272,13 @@ function AssignPerson({
           }
         }}
       />
-      <datalist id="people-options">
+      <datalist id={id}>
         {options.map((p) => (
           <option key={p.id} value={p.name} />
         ))}
       </datalist>
       <button onClick={submit} disabled={!draft.trim()}>
-        {t("inspector.assign")}
+        {action}
       </button>
     </div>
   );

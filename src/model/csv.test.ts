@@ -27,7 +27,7 @@ function sample() {
 }
 
 type Cells = string[][];
-const [NAME, PARENT, TYPE, PURPOSE, ACC, PEOPLE, NOTES, ID] = [0, 1, 2, 3, 4, 5, 6, 7];
+const [NAME, PARENT, TYPE, PURPOSE, ACC, PEOPLE, NOTES, PARTNERS, ID] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 /** Exports, lets `edit` change the cells, and returns the file as read back. */
 function edited(org: OrgDoc, edit: (rows: Cells, row: (name: string) => string[]) => Cells | void) {
@@ -273,11 +273,42 @@ describe("Editing the CSV", () => {
     expect(people("")).toEqual([]);
   });
 
+  it("connects, edits and disconnects partners", () => {
+    const { org, finance, support, sales, salesSupport } = sample();
+    const bank = org.addPartner("Bank (Zürich)");
+    const city = org.addPartner("City");
+    org.connectPartner(finance, bank, "Loan; yearly review");
+    org.connectPartner(finance, city);
+    org.connectPartner(support, city, "Permits");
+    expect(previewCSV(org, edited(org, () => {}), true)).toEqual({ changes: [], warnings: [], missing: [] });
+    const file = edited(org, (rows, row) => {
+      row("Finance")[PARTNERS] = "bank (zürich) (Mortgage)\nMeier, Frei & Co (Audit)";
+      row("Support")[PARTNERS] = "";
+      row("Operations")[PARTNERS] = "City";
+      rows.push(["Events", "", "Role", "", "", "", "", "City; Meier, Frei & Co"]);
+      // A circle that becomes a role gets its partners too.
+      rows.splice(rows.findIndex((r) => r[ID] === salesSupport), 1);
+      Object.assign(row("Sales"), { [TYPE]: "Role", [PARTNERS]: "City" });
+    });
+    org.disconnectPartner(finance, city);
+    const later = org.addPartner("Press");
+    org.connectPartner(finance, later); // since the export: stays
+    const { warnings } = applyCSV(org, file, true);
+    const v = org.view();
+    const of = (id: string) => v.nodes.get(id as typeof finance)!.partners.map((c) => [v.partners.find((p) => p.id === c.partnerId)!.name, c.note]);
+    expect(of(finance)).toEqual([["Bank (Zürich)", "Mortgage"], ["Press", ""], ["Meier, Frei & Co", "Audit"]]);
+    expect(of(support)).toEqual([]);
+    expect(of(sales)).toEqual([["City", ""]]);
+    expect(of([...v.nodes.values()].find((n) => n.name === "Events")!.id)).toEqual([["City", ""], ["Meier, Frei & Co", ""]]);
+    expect(v.partners).toHaveLength(4);
+    expect(warnings).toMatchObject([{ key: "partners", text: "Operations" }]);
+  });
+
   it("works without the ID column, by name and place", () => {
     const { org, finance } = sample();
     const file = edited(org, (rows, row) => {
       row("Finance")[PURPOSE] = "Healthy books";
-      rows.push(["Legal", "Acme", "Role", "", "", "", "", ""]);
+      rows.push(["Legal", "Acme", "Role", "", "", "", "", "", ""]);
       return rows.map((r) => r.slice(0, ID));
     });
     expect(file.orgId).toBe("");

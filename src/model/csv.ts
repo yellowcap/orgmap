@@ -11,7 +11,7 @@
 
 import type { TreeID } from "loro-crdt";
 import { parsePercent } from "./allocation";
-import { OrgDoc, OrgError, type Filler, type LogMessage, type NodeType, type OrgNode, type OrgView } from "./org";
+import { OrgDoc, OrgError, type Connection, type Filler, type LogMessage, type NodeType, type OrgNode, type OrgView } from "./org";
 import { getLang, inAllLanguages, t, type MessageKey } from "../i18n";
 
 const COLUMNS = {
@@ -22,6 +22,7 @@ const COLUMNS = {
   accountabilities: "vocab.accountabilities",
   people: "csv.people",
   notes: "vocab.notes",
+  partners: "vocab.partners",
   id: "csv.id",
 } satisfies Record<string, MessageKey>;
 
@@ -53,6 +54,7 @@ function cellsOf(view: OrgView, n: OrgNode, refs: Map<TreeID, string>): Record<E
     accountabilities: n.accountabilities.join("\n"),
     people: n.fillers.map((f) => fillerText(f, personName(view, f.personId))).join("\n"),
     notes: n.notes,
+    partners: n.partners.map((c) => connectionText(c, partnerName(view, c.partnerId))).join("\n"),
   };
 }
 
@@ -102,6 +104,11 @@ function fillerText(f: Filler, name: string): string {
   return detail ? `${name} (${detail})` : name;
 }
 
+const partnerName = (view: OrgView, id: string) => view.partners.find((p) => p.id === id)?.name ?? "?";
+
+/** "Bank" or "Bank (Loan)". */
+const connectionText = (c: Connection, name: string) => (c.note ? `${name} (${c.note.replace(/\s*\n\s*/g, " ")})` : name);
+
 // ---- reading ---------------------------------------------------------------
 
 interface CsvRow {
@@ -121,7 +128,7 @@ export interface CsvFile {
 }
 
 export interface CsvWarning {
-  key: "column" | "error" | "noName" | "type" | "typeInUse" | "parent" | "parentTwice" | "loop" | "percent" | "gone" | "kept" | "version";
+  key: "column" | "error" | "noName" | "type" | "typeInUse" | "parent" | "parentTwice" | "loop" | "percent" | "partners" | "gone" | "kept" | "version";
   line?: number;
   text?: string;
 }
@@ -311,7 +318,7 @@ export function applyCSV(org: OrgDoc, file: CsvFile, removeMissing: boolean): Cs
     if (cur) add({ row, cur, base: was, isRoot: false });
     else {
       const old = cellsOf(base, was, baseRefs);
-      const edited = (["name", "parent", "purpose", "accountabilities", "people", "notes"] as const).some(
+      const edited = (["name", "parent", "purpose", "accountabilities", "people", "notes", "partners"] as const).some(
         (c) => row.cells[c] !== undefined && row.cells[c] !== clean(old[c]),
       );
       if (edited) warn("gone", row, was.name);
@@ -438,6 +445,8 @@ export function applyCSV(org: OrgDoc, file: CsvFile, removeMissing: boolean): Cs
       if (org.view().nodes.get(s.cur.id)!.children.length) warn("typeInUse", s.row, s.name);
       else org.setType(s.cur.id, "role");
     }
+    // Last, because only roles can have partners and types are settled by now.
+    for (const s of slots) if (s.row && s.id && !applyPartners(org, base, s.id, s.base, s.row)) warn("partners", s.row, s.name);
   });
   warnings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
   return { changes, warnings, missing };
@@ -481,7 +490,7 @@ function loopFrom(start: Slot): Slot[] {
   return [];
 }
 
-const emptyLike = (n: OrgNode): OrgNode => ({ ...n, purpose: "", notes: "", accountabilities: [], fillers: [] });
+const emptyLike = (n: OrgNode): OrgNode => ({ ...n, purpose: "", notes: "", accountabilities: [], fillers: [], partners: [] });
 
 /** Roles are listed before sub-circles; otherwise at the end. */
 function placeIn(org: OrgDoc, parentId: TreeID, type: NodeType): number | undefined {
@@ -512,6 +521,45 @@ function applyList(org: OrgDoc, id: TreeID, base: string[], cell: string) {
     }
   }
   while (current().length > target.length) org.removeListItem(id, "accountabilities", current().length - 1);
+}
+
+/**
+ * Connects and disconnects partners as the cell says, one per line, and adds
+ * new ones. False if the cell was edited but belongs to a circle.
+ */
+function applyPartners(org: OrgDoc, base: OrgView, id: TreeID, was: OrgNode | undefined, row: CsvRow): boolean {
+  const cell = row.cells.partners;
+  const before = was?.partners ?? [];
+  const nameOf = (partnerId: string) => base.partners.find((p) => p.id === partnerId)?.name ?? partnerName(org.view(), partnerId);
+  const textOf = (c: Connection) => clean(connectionText(c, nameOf(c.partnerId)));
+  if (cell === undefined || cell === clean(before.map(textOf).join("\n"))) return true;
+  if (org.view().nodes.get(id)!.type !== "role") return !cell;
+
+  const unused = [...before];
+  const take = (test: (c: Connection) => boolean) => {
+    const i = unused.findIndex(test);
+    return i < 0 ? undefined : unused.splice(i, 1)[0];
+  };
+  const known = (text: string) => [...base.partners, ...org.view().partners].some((p) => fold(p.name) === fold(text));
+  const entries = splitOutside(cell, /[\n;]/)
+    .map((line) => line.replace(/^[-*•–]\s+/, ""))
+    .map((text) => ({ text, same: take((c) => textOf(c) === text) }));
+  for (const { text, same } of entries) {
+    if (same) continue;
+    const open = !known(text) && text.endsWith(")") ? openingBracket(text) : -1;
+    const name = open > 0 ? text.slice(0, open).trim() : text;
+    const note = open > 0 ? text.slice(open + 1, -1).trim() : "";
+    const old = take((c) => fold(nameOf(c.partnerId)) === fold(name));
+    const partners = org.view().partners;
+    const partnerId =
+      partners.find((p) => p.id === old?.partnerId)?.id ?? partners.find((p) => fold(p.name) === fold(name))?.id ?? org.addPartner(name);
+    if (!org.view().nodes.get(id)!.partners.some((c) => c.partnerId === partnerId)) org.connectPartner(id, partnerId, note);
+    else if (note !== (old?.note ?? "")) org.setConnectionNote(id, partnerId, note);
+  }
+  for (const c of unused) {
+    if (org.view().nodes.get(id)!.partners.some((x) => x.partnerId === c.partnerId)) org.disconnectPartner(id, c.partnerId);
+  }
+  return true;
 }
 
 /** Reads the people cells and assigns, unassigns and adds people accordingly. */
@@ -591,26 +639,28 @@ function openingBracket(text: string): number {
   return -1;
 }
 
+/** Splits at characters that match `at`, except inside brackets. */
+function splitOutside(text: string, at: RegExp): string[] {
+  const parts = [""];
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "(") depth++;
+    else if (text[i] === ")") depth = Math.max(0, depth - 1);
+    if (depth === 0 && at.test(text[i])) parts.push("");
+    else parts[parts.length - 1] += text[i];
+  }
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
+
 /** One person per line; semicolons and commas outside brackets also separate. */
 function splitPeople(cell: string, known: (text: string) => boolean): string[] {
-  const split = (text: string, at: RegExp) => {
-    const parts = [""];
-    let depth = 0;
-    for (let i = 0; i < text.length; i++) {
-      if (text[i] === "(") depth++;
-      else if (text[i] === ")") depth = Math.max(0, depth - 1);
-      if (depth === 0 && at.test(text[i])) parts.push("");
-      else parts[parts.length - 1] += text[i];
-    }
-    return parts.map((p) => p.trim()).filter(Boolean);
-  };
-  return split(cell, /[\n;]/)
+  return splitOutside(cell, /[\n;]/)
     .map((line) => line.replace(/^[-*•–]\s+/, ""))
     .flatMap((line) => {
       const open = line.endsWith(")") ? openingBracket(line) : -1;
       if (known(line) || (open > 0 && known(line.slice(0, open)))) return [line];
       const parts: string[] = [];
-      for (const part of split(line, /,/)) {
+      for (const part of splitOutside(line, /,/)) {
         // "Bea, 40%" and the decimal comma in "Bea 12,5%".
         const prev = parts[parts.length - 1];
         if (prev && (/^\d+(\.\d+)?\s*%$/.test(part) || (/\d$/.test(prev) && /^\d+$/.test(part)))) parts[parts.length - 1] += `,${part}`;

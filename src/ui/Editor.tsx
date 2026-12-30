@@ -18,6 +18,7 @@ import { IndexPanel } from "./IndexPanel";
 import { Outline } from "./Outline";
 import { Inspector } from "./Inspector";
 import { PeoplePanel } from "./PeoplePanel";
+import { PartnerPage, PartnersPanel } from "./PartnersPanel";
 import { Profile } from "./Profile";
 import { HistoryPanel } from "./HistoryPanel";
 import { OrgOverview, TitleBlock } from "./TitleBlock";
@@ -36,7 +37,7 @@ export interface Focus {
 
 const SEARCH_KEYS = /Mac|iP(hone|ad)/.test(navigator.platform) ? "⌘K" : "Ctrl+K";
 
-type Tab = "details" | "people" | "log";
+type Tab = "details" | "people" | "partners" | "log";
 
 interface Props {
   org: OrgDoc;
@@ -63,11 +64,13 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
   const [leftTab, setLeftTab] = useState<"outline" | "index">("outline");
   // The person whose profile is open; their roles are highlighted on the plan.
   const [personId, setPersonId] = useState<string | null>(null);
+  const [partnerId, setPartnerId] = useState<string | null>(null);
   const [preview, setPreview] = useState<HistoryEntry | null>(null);
   const [notice, setNotice] = useState("");
   const [csv, setCsv] = useState<CsvFile | null>(initialCsv ?? null);
   const [showOutline, toggleOutline] = useStoredFlag("orgmap.panel.outline", true);
   const [showSide, toggleSide] = useStoredFlag("orgmap.panel.side", true);
+  const [showPartners, togglePartners] = useStoredFlag("orgmap.plan.partners", false);
   const gate = useNameGate(author, onAuthorChange);
   const searchRef = useRef<HTMLInputElement>(null);
   const sideRef = useRef<HTMLElement>(null);
@@ -91,7 +94,8 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
     if (selectedId && !view.nodes.has(selectedId)) setSelectedId(null);
     if (focusId && !view.nodes.has(focusId)) setFocusId(null);
     if (personId && !view.people.some((p) => p.id === personId)) setPersonId(null);
-  }, [view, selectedId, focusId, personId]);
+    if (partnerId && !view.partners.some((p) => p.id === partnerId)) setPartnerId(null);
+  }, [view, selectedId, focusId, personId, partnerId]);
 
   useEffect(() => session?.setSelection(selectedId), [session, selectedId]);
 
@@ -169,8 +173,17 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
 
   const openPerson = (id: string) => {
     setPersonId(id);
+    setPartnerId(null);
     setTab("people");
     setFocusId(null); // their roles can be anywhere
+    showSidePane();
+  };
+
+  const openPartner = (id: string) => {
+    setPartnerId(id);
+    setPersonId(null);
+    setTab("partners");
+    setFocusId(null);
     showSidePane();
   };
 
@@ -210,6 +223,8 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
 
   const selected = selectedId ? view.nodes.get(selectedId) ?? null : null;
   const person = view.people.find((p) => p.id === personId);
+  const partner = view.partners.find((p) => p.id === partnerId);
+  const partnersOnPlan = showPartners && view.partners.length > 0;
   const focusName = focusId ? view.nodes.get(focusId)?.name : undefined;
 
   return (
@@ -319,8 +334,10 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
               view={view}
               inputRef={searchRef}
               personId={tab === "people" ? personId : null}
+              partnerId={tab === "partners" ? partnerId : null}
               selectedId={tab === "details" ? selectedId : null}
               onOpenPerson={openPerson}
+              onOpenPartner={openPartner}
               onOpenNode={(id) => {
                 goTo(id);
                 showSidePane();
@@ -337,27 +354,51 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
             focus={focus}
             highlightPersonId={personId}
             peerMarks={peerMarks}
-            onSelect={select}
+            showPartners={partnersOnPlan}
+            activePartnerId={tab === "partners" ? partnerId : null}
+            activeRoleId={tab === "details" ? selectedId : null}
+            onSelect={(id) => {
+              select(id);
+              if (!id) setPartnerId(null);
+            }}
+            onOpenPartner={openPartner}
             onFocus={setFocusId}
           />
+          {view.partners.length > 0 && (
+            <button
+              className="partner-switch"
+              role="switch"
+              aria-checked={showPartners}
+              title={t("partners.show")}
+              onClick={() => {
+                togglePartners();
+                // Partners are around the whole organisation; without them, back to a snug view.
+                setFocusId(showPartners ? focusId : null);
+              }}
+            >
+              <i />
+              {t("vocab.partners")}
+            </button>
+          )}
           <PanelToggle side="left" open={showOutline} label={t(showOutline ? "panel.hideOutline" : "panel.showOutline")} onToggle={toggleOutline} />
           <PanelToggle side="right" open={showSide} label={t(showSide ? "panel.hideSide" : "panel.showSide")} onToggle={toggleSide} />
-          <Legend />
+          <Legend partners={partnersOnPlan} />
           <TitleBlock view={view} live={live} org={org} focusName={focusName} preview={preview} />
         </section>
 
         <aside className="pane side-pane" ref={sideRef}>
           <nav className="tabs" role="tablist">
-            {(["details", "people", "log"] as Tab[]).map((id) => (
+            {(["details", "people", "partners", "log"] as Tab[]).map((id) => (
               <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
-                {id === "details" ? t("tab.details") : id === "people" ? t("tab.people", { n: view.people.length }) : t("tab.log")}
+                {t(`tab.${id}`)}
+                {(id === "people" || id === "partners") && <span className="tab-count"> ({view[id].length})</span>}
               </button>
             ))}
           </nav>
           <div className="tab-body">
             {tab === "details" &&
               (selected ? (
-                <Inspector key={selected.id} org={org} view={view} node={selected} readOnly={readOnly} onSelect={select} onOpenPerson={openPerson} />
+                <Inspector key={selected.id} org={org} view={view} node={selected} readOnly={readOnly} onSelect={select} onOpenPerson={openPerson} onOpenPartner={openPartner} />
               ) : (
                 <>
                   <OrgOverview view={view} live={live} org={org} preview={preview} />
@@ -369,6 +410,12 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
                 <Profile key={person.id} org={org} view={view} person={person} readOnly={readOnly} onBack={() => setPersonId(null)} onSelectNode={select} />
               ) : (
                 <PeoplePanel org={org} view={view} readOnly={readOnly} onOpen={openPerson} />
+              ))}
+            {tab === "partners" &&
+              (partner ? (
+                <PartnerPage key={partner.id} org={org} view={view} partner={partner} readOnly={readOnly} onBack={() => setPartnerId(null)} onSelectNode={select} />
+              ) : (
+                <PartnersPanel org={org} view={view} readOnly={readOnly} onOpen={openPartner} />
               ))}
             {tab === "log" && <HistoryPanel org={org} live={live} preview={preview} onPreview={setPreview} />}
           </div>
@@ -406,7 +453,7 @@ function PanelToggle({ side, open, label, onToggle }: { side: "left" | "right"; 
   );
 }
 
-function Legend() {
+function Legend({ partners }: { partners: boolean }) {
   return (
     <div className="legend" aria-hidden="true">
       <span className="label">{t("legend.title")}</span>
@@ -418,6 +465,18 @@ function Legend() {
         <line x1="0" y1="5" x2="34" y2="5" stroke="#333" strokeWidth="0.8" />
       </svg>
       <span>{t("vocab.role")}</span>
+      {partners && (
+        <>
+          <svg width="34" height="10">
+            <line x1="0" y1="5" x2="34" y2="5" stroke="#333" strokeWidth="1" strokeDasharray="5 3" />
+          </svg>
+          <span>{t("vocab.partner")}</span>
+          <svg width="34" height="10">
+            <path d="M 0 8 C 14 8 18 2 34 2" fill="none" stroke="#999" strokeWidth="1" />
+          </svg>
+          <span>{t("legend.connection")}</span>
+        </>
+      )}
     </div>
   );
 }

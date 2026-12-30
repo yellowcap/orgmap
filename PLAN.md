@@ -36,7 +36,7 @@ result over as a file.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| **M1 Modelling** | Circles and roles; purpose, responsibilities, Markdown notes; people and assignments with focus and time share; circle-packing plan view and outline; index with search; personal profiles; change log with undo/redo, preview and restore; local persistence; `.orgmap`/JSON/CSV/SVG export, print; import and merge of files | **First version done** |
+| **M1 Modelling** | Circles and roles; purpose, responsibilities, Markdown notes; people and assignments with focus and time share; circle-packing plan view and outline; index with search; personal profiles; external partners and their connections to roles; change log with undo/redo, preview and restore; local persistence; `.orgmap`/JSON/CSV/SVG export, print; import and merge of files | **First version done** |
 | **M2 Peer-to-peer** | Live sync of the same document between browsers. Share link with the key in the URL fragment; encrypted direct connections (WebRTC via Trystero, public Nostr relays for signalling); presence (who is here, what they have selected); optional TURN settings for strict networks | **First version done** |
 | **M3 Workshop flow** | Guided steps for a coach-led session (e.g. tension harvest → activity cards → clustering → roles → consent check). **Designed with coaches first**; not started on purpose | After coach input |
 | Later | Fallback relay for networks that block WebRTC, hand-off adapters for specific tools (GlassFrog, Peerdom, Nestr), more templates, PWA install | Open |
@@ -49,8 +49,11 @@ result over as a file.
   - `meta` (map): id, createdAt, schemaVersion
   - `structure` (movable tree): one node per circle or role (roles are always leaves); node data holds
     `type`, `name`, `purpose`, `notes` (Markdown), the list `acc`,
-    `fillers` (personId → focus) and one `percent:<personId>` per share of time
+    `fillers` (personId → focus), one `percent:<personId>` per share of time and
+    one `partner:<partnerId>` per connection to a partner (its value is a note)
   - `people` (map): personId → { name, createdAt, workload }
+  - `partners` (map): partnerId → { name, createdAt, about, contact }; a flat list
+    of people and organisations outside, without workload and only connected to roles
 - **Mutations** live in `src/model/org.ts` (`OrgDoc`). Each one commits exactly
   one Loro change whose message is `{"a": author, "k": key, "v": values}`: a
   translation key plus values, not a sentence, so the log reads in each viewer's
@@ -100,9 +103,9 @@ result over as a file.
 ### Rules that keep peer-to-peer possible
 
 - All shared state lives in the Loro document; React state only holds per-viewer
-  things (selection, zoom, open profile, open tab, search).
+  things (selection, zoom, open profile, open tab, search, whether partners are shown).
 - Mutations are named functions with commit messages; no ad-hoc writes.
-- IDs are generated in the browser (Loro tree IDs, random UUIDs for people).
+- IDs are generated in the browser (Loro tree IDs, random UUIDs for people and partners).
 - **Nothing outside a tree node references a tree node id.** Loro cannot revive
   a deleted tree node, so undoing a removal or restoring a version recreates
   nodes (with all their content) under new ids. Assignments therefore live
@@ -144,7 +147,8 @@ Quiet, editorial, in the manner of architectural plan drawings:
   emphasis); labels in uppercase with light tracking. The font is bundled so the
   app works offline; it is open source (SIL Open Font License 1.1), with the
   licence text in `public/licenses/`.
-- The plan has a plain white background, line weights by depth and a legend. Printing produces the plan on A4 landscape with a
+- The plan has a plain white background, line weights by depth and a legend. Partners
+  are dashed circles around the organisation, off by default. Printing produces the plan on A4 landscape with a
   title block ("Plankopf") giving organisation, revision, date and last editor;
   on screen the details panel shows the same facts while nothing is selected.
 

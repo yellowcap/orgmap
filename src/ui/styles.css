@@ -475,6 +475,9 @@ select {
     --left: 220px;
     --right: 300px;
   }
+  .tab-count {
+    display: none;
+  }
 }
 
 /* Panels collapse beside the plan; on small screens they are stacked below it
@@ -732,6 +735,47 @@ select {
   border-right: 0;
 }
 
+/* Off, the plan shows the organisation alone. */
+.partner-switch {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  letter-spacing: 0;
+}
+
+.partner-switch i {
+  position: relative;
+  width: 26px;
+  height: 14px;
+  border: 1px solid var(--grey);
+  border-radius: 7px;
+}
+
+.partner-switch i::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--grey);
+}
+
+.partner-switch[aria-checked="true"] i {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.partner-switch[aria-checked="true"] i::after {
+  left: 14px;
+  background: var(--paper);
+}
+
 .legend {
   pointer-events: none;
   position: absolute;
@@ -837,7 +881,7 @@ select {
 }
 
 .tabs button {
-  flex: 1;
+  flex: 1 1 auto;
   border: 0;
   border-right: 1px solid var(--hair);
   padding: 10px 4px;
@@ -847,6 +891,11 @@ select {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.side-pane .tabs button {
+  padding: 10px 2px;
+  letter-spacing: 0.04em;
 }
 
 .tabs button:last-child {
@@ -946,6 +995,39 @@ select {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px auto;
   gap: 8px;
   align-items: center;
+}
+
+.partner-fillers li {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+}
+
+.connections {
+  list-style: none;
+  margin: 4px 0 12px;
+  padding: 0;
+}
+
+.connections li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-bottom: 1px solid var(--hair);
+  padding: 6px 0;
+}
+
+.connections li input {
+  grid-column: 1 / -1;
+  border-bottom-color: transparent;
+  font-size: 13px;
+  color: var(--grey);
+}
+
+.connections button.link {
+  text-align: left;
+}
+
+.partner .actions {
+  margin-top: 20px;
 }
 
 .fillers .person {
@@ -1392,6 +1474,7 @@ select {
   .pane,
   .zoom-controls,
   .panel-toggle,
+  .partner-switch,
   .toast {
     display: none !important;
   }

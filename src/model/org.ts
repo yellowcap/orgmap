@@ -20,6 +20,13 @@ export interface Filler {
   percent?: number;
 }
 
+/** A role's connection to a partner outside the organisation. */
+export interface Connection {
+  partnerId: string;
+  /** What the two work on together. */
+  note: string;
+}
+
 export interface OrgNode {
   id: TreeID;
   parentId: TreeID | null;
@@ -30,6 +37,8 @@ export interface OrgNode {
   notes: string;
   accountabilities: string[];
   fillers: Filler[];
+  /** Always empty for circles. */
+  partners: Connection[];
   children: OrgNode[];
 }
 
@@ -40,12 +49,23 @@ export interface Person {
   workload: number;
 }
 
+/** A person or organisation outside this one that roles work with. */
+export interface Partner {
+  id: string;
+  name: string;
+  /** What they do. */
+  about: string;
+  contact: string;
+}
+export type PartnerField = "about" | "contact";
+
 export interface OrgView {
   id: string;
   createdAt: number;
   root: OrgNode | null;
   nodes: Map<TreeID, OrgNode>;
   people: Person[];
+  partners: Partner[];
 }
 
 /**
@@ -83,6 +103,7 @@ export interface HistoryEntry {
 const META = "meta";
 const STRUCTURE = "structure";
 const PEOPLE = "people";
+const PARTNERS = "partners";
 
 // Keys inside a tree node's data map.
 const LIST_KEYS: Record<ListField, string> = {
@@ -371,6 +392,68 @@ export class OrgDoc {
     this.change(msg("workload", { person: p.name, percent: workload }), () => this.personMap(personId).set("workload", workload));
   }
 
+  // ---- partners and their connections to roles -----------------------------
+
+  addPartner(name: string): string {
+    const id = newId();
+    // Partners are listed by this; an import adds many within a millisecond.
+    const createdAt = Math.max(Date.now(), this.lastPartnerAt() + 1);
+    this.change(msg("partnerAdd", { name }), () => {
+      const p = this.doc.getMap(PARTNERS).setContainer(id, new LoroMap());
+      p.set("name", name);
+      p.set("createdAt", createdAt);
+    });
+    return id;
+  }
+
+  renamePartner(id: string, name: string) {
+    const p = this.partner(id);
+    if (p.name === name) return;
+    this.change(msg("partnerRename", { from: p.name, to: name }), () => this.partnerMap(id).set("name", name));
+  }
+
+  setPartnerField(id: string, field: PartnerField, value: string) {
+    const p = this.partner(id);
+    if (p[field] === value) return;
+    this.change(msg("partnerEdit", { name: p.name }), () => this.partnerMap(id).set(field, value));
+  }
+
+  removePartner(id: string) {
+    const p = this.partner(id);
+    this.change(msg("partnerRemove", { name: p.name }), () => {
+      for (const n of this.view().nodes.values()) {
+        const data = this.data(n.id);
+        // Also on circles that were a role before.
+        if (data.get(partnerKey(id)) !== undefined) data.delete(partnerKey(id));
+      }
+      this.doc.getMap(PARTNERS).delete(id);
+    });
+  }
+
+  connectPartner(roleId: TreeID, partnerId: string, note = "") {
+    const n = this.node(roleId);
+    if (n.type !== "role" || n.partners.some((c) => c.partnerId === partnerId)) return;
+    this.change(msg("partnerConnect", { partner: this.partner(partnerId).name, name: n.name }), () =>
+      this.data(roleId).set(partnerKey(partnerId), note),
+    );
+  }
+
+  disconnectPartner(roleId: TreeID, partnerId: string) {
+    const n = this.node(roleId);
+    this.change(msg("partnerDisconnect", { partner: this.partner(partnerId).name, name: n.name }), () =>
+      this.data(roleId).delete(partnerKey(partnerId)),
+    );
+  }
+
+  setConnectionNote(roleId: TreeID, partnerId: string, note: string) {
+    const n = this.node(roleId);
+    const current = n.partners.find((c) => c.partnerId === partnerId);
+    if (!current || current.note === note) return;
+    this.change(msg("partnerNote", { partner: this.partner(partnerId).name, name: n.name }), () =>
+      this.data(roleId).set(partnerKey(partnerId), note),
+    );
+  }
+
   // ---- history -------------------------------------------------------------
 
   get canUndo() {
@@ -535,6 +618,12 @@ export class OrgDoc {
     return p;
   }
 
+  private partner(id: string): Partner {
+    const p = this.view().partners.find((x) => x.id === id);
+    if (!p) throw new Error(`Unknown partner ${id}`);
+    return p;
+  }
+
   private data(id: TreeID): LoroMap {
     const n = this.doc.getTree(STRUCTURE).getNodeByID(id);
     if (!n) throw new Error(`Unknown node ${id}`);
@@ -562,6 +651,17 @@ export class OrgDoc {
     return p;
   }
 
+  private lastPartnerAt(): number {
+    const all = Object.values(this.doc.getMap(PARTNERS).toJSON()) as { createdAt?: number }[];
+    return Math.max(0, ...all.map((p) => p.createdAt ?? 0));
+  }
+
+  private partnerMap(id: string): LoroMap {
+    const p = this.doc.getMap(PARTNERS).get(id);
+    if (!(p instanceof LoroMap)) throw new Error(`Unknown partner ${id}`);
+    return p;
+  }
+
   private isAncestor(ancestorId: TreeID, id: TreeID | null): boolean {
     const nodes = this.view().nodes;
     while (id) {
@@ -582,6 +682,9 @@ function initNode(data: LoroMap, type: NodeType, name: string) {
 // setting the first percentages of a role at the same time would each create
 // that map, and the merge would keep only one.
 const percentKey = (personId: string) => `percent:${personId}`;
+
+// Connections are kept on the role for the same reason; the value is the note.
+const partnerKey = (partnerId: string) => `partner:${partnerId}`;
 
 function fieldMsg(field: ListField): LogMessage {
   return msg(`field.${field}`);
@@ -611,17 +714,23 @@ function buildView(doc: LoroDoc): OrgView {
   const meta = doc.getMap(META);
   const nodes = new Map<TreeID, OrgNode>();
 
+  const partnersJson = doc.getMap(PARTNERS).toJSON() as Record<string, { name: string; createdAt: number; about?: string; contact?: string }>;
+  const partners: Partner[] = Object.entries(partnersJson)
+    .sort(([, a], [, b]) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
+    .map(([id, p]) => ({ id, name: p.name, about: p.about ?? "", contact: p.contact ?? "" }));
+
   // Nodes from earlier versions may also hold `kind` (core roles), `dom`
   // (areas of authority) and `pol` (agreements); these are left alone and not shown.
   const toNode = (t: TreeJSON, parentId: TreeID | null): OrgNode => {
     const m = t.meta;
     const fillers = (m.fillers ?? {}) as Record<string, string>;
+    // Roles are leaves. If one person turned a circle into a role while another
+    // added something to it, the merged node has children and stays a circle.
+    const type: NodeType = t.children.length ? "circle" : ((m.type as NodeType) ?? "role");
     const node: OrgNode = {
       id: t.id,
       parentId,
-      // Roles are leaves. If one person turned a circle into a role while another
-      // added something to it, the merged node has children and stays a circle.
-      type: t.children.length ? "circle" : ((m.type as NodeType) ?? "role"),
+      type,
       name: (m.name as string) ?? "",
       purpose: (m.purpose as string) ?? "",
       notes: (m.notes as string) ?? "",
@@ -629,6 +738,11 @@ function buildView(doc: LoroDoc): OrgView {
       fillers: Object.entries(fillers).map(([personId, focus]) => {
         const percent = toPercent(m[percentKey(personId)]);
         return { personId, focus, ...(percent === undefined ? {} : { percent }) };
+      }),
+      // From the list of partners, so one that somebody else removed is left out.
+      partners: (type === "role" ? partners : []).flatMap(({ id }) => {
+        const note = m[partnerKey(id)];
+        return typeof note === "string" ? [{ partnerId: id, note }] : [];
       }),
       children: [],
     };
@@ -651,5 +765,6 @@ function buildView(doc: LoroDoc): OrgView {
     root,
     nodes,
     people,
+    partners,
   };
 }

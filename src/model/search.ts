@@ -1,7 +1,7 @@
 // The index: everything in the organisation that has a name or a text, grouped
 // and sorted, narrowed down by what is typed.
 
-import type { OrgNode, OrgView, Person } from "./org";
+import type { OrgNode, OrgView, Partner, Person } from "./org";
 
 export interface NodeHit {
   node: OrgNode;
@@ -11,6 +11,8 @@ export interface NodeHit {
 
 export interface Index {
   people: Person[];
+  /** `excerpt` is the line of the description or contact that matches, when the name does not. */
+  partners: { partner: Partner; excerpt?: string }[];
   circles: NodeHit[];
   roles: NodeHit[];
   responsibilities: { node: OrgNode; text: string }[];
@@ -38,11 +40,20 @@ const plain = (line: string) => line.replace(/^[\s#>*+-]+/, "").replace(/\*\*|__
 export function searchIndex(view: OrgView, query: string): Index {
   const words = fold(query).split(/\s+/).filter(Boolean);
   const people = new Hits<Person>();
+  const partners = new Hits<Index["partners"][number]>();
   const circles = new Hits<NodeHit>();
   const roles = new Hits<NodeHit>();
   const responsibilities = new Hits<Index["responsibilities"][number]>();
 
   for (const p of view.people) people.add(p, p.name, rank(p.name, words));
+  for (const partner of view.partners) {
+    const byName = rank(partner.name, words);
+    if (byName !== undefined) partners.add({ partner }, partner.name, byName);
+    else {
+      const line = [...partner.about.split("\n"), ...partner.contact.split("\n")].find((l) => rank(l, words) !== undefined);
+      if (line) partners.add({ partner, excerpt: line.trim() }, partner.name, IN_TEXT);
+    }
+  }
   for (const node of view.nodes.values()) {
     const list = node.type === "circle" ? circles : roles;
     const byName = rank(node.name, words);
@@ -53,7 +64,13 @@ export function searchIndex(view: OrgView, query: string): Index {
     }
     for (const text of node.accountabilities) responsibilities.add({ node, text }, text, rank(text, words));
   }
-  return { people: people.sorted(), circles: circles.sorted(), roles: roles.sorted(), responsibilities: responsibilities.sorted() };
+  return {
+    people: people.sorted(),
+    partners: partners.sorted(),
+    circles: circles.sorted(),
+    roles: roles.sorted(),
+    responsibilities: responsibilities.sorted(),
+  };
 }
 
 class Hits<T> {
