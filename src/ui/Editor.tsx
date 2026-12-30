@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import type { TreeID } from "loro-crdt";
 import { OrgError, type HistoryEntry, type OrgDoc, type OrgView } from "../model/org";
 import { formatDateTime, t } from "../i18n";
@@ -13,10 +12,10 @@ import { useOrgView } from "./hooks";
 import { CsvDialog } from "./CsvDialog";
 import { SheetDialog } from "./SheetDialog";
 import { autosave, importFile, isCsv, readCsvFile } from "./io";
-import { RedoIcon, RefreshIcon, SaveIcon, SearchIcon, UndoIcon } from "./icons";
+import { HistoryIcon, RedoIcon, RefreshIcon, SaveIcon, UndoIcon } from "./icons";
 import { TextField } from "./fields";
 import { PlanView } from "./PlanView";
-import { IndexPanel } from "./IndexPanel";
+import { IndexSearch } from "./IndexPanel";
 import { Outline } from "./Outline";
 import { Inspector } from "./Inspector";
 import { PeoplePanel } from "./PeoplePanel";
@@ -36,8 +35,6 @@ export type PeerMarks = Map<TreeID, { name: string; colour: string }[]>;
 export interface Focus {
   id: TreeID | null;
 }
-
-const SEARCH_KEYS = /Mac|iP(hone|ad)/.test(navigator.platform) ? "⌘K" : "Ctrl+K";
 
 type Tab = "details" | "people" | "partners" | "log";
 
@@ -63,7 +60,6 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
   const focusId = focus.id;
   const setFocusId = (id: TreeID | null) => setFocus({ id });
   const [tab, setTab] = useState<Tab>("details");
-  const [leftTab, setLeftTab] = useState<"outline" | "index">("outline");
   // The person whose profile is open; their roles are highlighted on the plan.
   const [personId, setPersonId] = useState<string | null>(null);
   const [partnerId, setPartnerId] = useState<string | null>(null);
@@ -78,7 +74,6 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
   const [showSide, toggleSide] = useStoredFlag("orgmap.panel.side", true);
   const [showPartners, togglePartners] = useStoredFlag("orgmap.plan.partners", false);
   const gate = useNameGate(author, onAuthorChange);
-  const searchRef = useRef<HTMLInputElement>(null);
   const sideRef = useRef<HTMLElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -113,26 +108,6 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
     }
     return m;
   }, [sessionState.peers]);
-
-  const openSearch = () => {
-    // Rendered at once: the field has to be visible before it can take the focus.
-    flushSync(() => {
-      setLeftTab("index");
-      if (!showOutline) toggleOutline();
-    });
-    searchRef.current?.focus();
-    searchRef.current?.select();
-  };
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "k") return;
-      e.preventDefault();
-      openSearch();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
 
   // Keyboard undo/redo, unless typing in a field.
   useEffect(() => {
@@ -270,9 +245,18 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
         </button>
         <span className="org-name">{live.root?.name}</span>
         <div className="topbar-actions">
-          <button className="icon-button" aria-label={t("index.search")} onClick={openSearch} title={`${t("index.search")} (${SEARCH_KEYS})`}>
-            <SearchIcon />
-          </button>
+          <IndexSearch
+            view={view}
+            personId={tab === "people" ? personId : null}
+            partnerId={tab === "partners" ? partnerId : null}
+            selectedId={tab === "details" ? selectedId : null}
+            onOpenPerson={openPerson}
+            onOpenPartner={openPartner}
+            onOpenNode={(id) => {
+              goTo(id);
+              showSidePane();
+            }}
+          />
           <button
             className="icon-button"
             aria-label={t("editor.undo")}
@@ -366,31 +350,9 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
 
       <main className={`workspace ${showOutline ? "" : "no-outline"} ${showSide ? "" : "no-side"}`}>
         <aside className="pane outline-pane">
-          <nav className="tabs" role="tablist">
-            {(["outline", "index"] as const).map((id) => (
-              <button key={id} role="tab" aria-selected={leftTab === id} className={leftTab === id ? "on" : ""} onClick={() => setLeftTab(id)}>
-                {t(`${id}.title`)}
-              </button>
-            ))}
-          </nav>
-          {/* Both stay mounted to keep the search and what is folded. */}
-          <div className="pane-scroll" hidden={leftTab !== "outline"}>
+          <h2 className="pane-title">{t("outline.title")}</h2>
+          <div className="pane-scroll">
             <Outline view={view} org={org} readOnly={readOnly} selectedId={selectedId} peerMarks={peerMarks} onSelect={goTo} />
-          </div>
-          <div className="pane-scroll" hidden={leftTab !== "index"}>
-            <IndexPanel
-              view={view}
-              inputRef={searchRef}
-              personId={tab === "people" ? personId : null}
-              partnerId={tab === "partners" ? partnerId : null}
-              selectedId={tab === "details" ? selectedId : null}
-              onOpenPerson={openPerson}
-              onOpenPartner={openPartner}
-              onOpenNode={(id) => {
-                goTo(id);
-                showSidePane();
-              }}
-            />
           </div>
         </aside>
 
@@ -436,12 +398,23 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
 
         <aside className="pane side-pane" ref={sideRef}>
           <nav className="tabs" role="tablist">
-            {(["details", "people", "partners", "log"] as Tab[]).map((id) => (
+            {(["details", "people", "partners"] as const).map((id) => (
               <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
                 {t(`tab.${id}`)}
                 {(id === "people" || id === "partners") && <span className="tab-count"> ({view[id].length})</span>}
               </button>
             ))}
+            {/* Rarely needed, so only an icon. */}
+            <button
+              role="tab"
+              aria-selected={tab === "log"}
+              aria-label={t("tab.log")}
+              title={t("tab.log")}
+              className={`icon-tab ${tab === "log" ? "on" : ""}`}
+              onClick={() => setTab("log")}
+            >
+              <HistoryIcon />
+            </button>
           </nav>
           <div className="tab-body">
             {tab === "details" &&

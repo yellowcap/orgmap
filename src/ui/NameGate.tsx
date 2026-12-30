@@ -99,7 +99,7 @@ export function editCapture(gate: NameGate) {
   };
   const field = (e: SyntheticEvent) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>(FIELDS);
-    return el?.closest(".pane") && !el.closest("[data-no-edit]") ? el : null;
+    return el?.closest(".pane") ? el : null;
   };
   const enterField = (e: SyntheticEvent) => {
     if (!gate.needed()) return;

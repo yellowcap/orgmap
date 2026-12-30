@@ -19,11 +19,11 @@ for goals, roadmap and architecture.
 - Partners outside the organisation, connected to the roles that work with them;
   a switch shows them around the plan with a fine curved line to each role
 - Index of people, partners, circles, roles and responsibilities with a search field
-  (Ctrl+K or ⌘K) that also looks into purposes and notes
+  (the magnifier in the top bar, Ctrl+K or ⌘K) that also looks into purposes and notes
 - Plan view: zoomable circle packing styled as an architectural drawing, with
   legend; drag to pan, scroll or use the buttons to zoom; outline with drag-and-drop;
   side panels collapse to give the plan more room
-- Change log: every edit with author and time; undo/redo, preview any earlier
+- Change log (the clock icon beside the details tabs): every edit with author and time; undo/redo, preview any earlier
   version, restore it
 - Stored locally in the browser (IndexedDB), works offline
 - Files:

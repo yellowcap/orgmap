@@ -1,17 +1,21 @@
-// Index of people, partners, circles, roles and responsibilities with a search field.
+// Index of people, partners, circles, roles and responsibilities with a search
+// field. It opens below its icon in the top bar, or with Ctrl+K.
 
-import { useMemo, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import type { TreeID } from "loro-crdt";
 import type { OrgNode, OrgView } from "../model/org";
 import { personAllocations } from "../model/allocation";
 import { searchIndex } from "../model/search";
 import { t } from "../i18n";
 import { roleCounts } from "./Allocation";
+import { SearchIcon } from "./icons";
 import { connectionCount } from "./PartnersPanel";
+
+const SEARCH_KEYS = /Mac|iP(hone|ad)/.test(navigator.platform) ? "⌘K" : "Ctrl+K";
 
 interface Props {
   view: OrgView;
-  inputRef: RefObject<HTMLInputElement | null>;
   personId: string | null;
   partnerId: string | null;
   selectedId: TreeID | null;
@@ -20,7 +24,90 @@ interface Props {
   onOpenNode: (id: TreeID) => void;
 }
 
-export function IndexPanel({ view, inputRef, personId, partnerId, selectedId, onOpenPerson, onOpenPartner, onOpenNode }: Props) {
+export function IndexSearch({ onOpenPerson, onOpenPartner, onOpenNode, ...rest }: Props) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const show = () => {
+    // The file and share menus would lie on top of it.
+    document.querySelectorAll(".menu[open]").forEach((menu) => menu.removeAttribute("open"));
+    // Rendered at once: the field has to be visible before it can take the focus.
+    flushSync(() => setOpen(true));
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  };
+
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "k") return;
+      e.preventDefault();
+      show();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    // Capturing, since the plan handles pointer events itself.
+    window.addEventListener("pointerdown", onPointer, true);
+    return () => window.removeEventListener("pointerdown", onPointer, true);
+  }, [open]);
+
+  /** Opens an entry and gets out of the way of what it shows. */
+  const pick =
+    <T,>(onOpen: (id: T) => void) =>
+    (id: T) => {
+      setOpen(false);
+      onOpen(id);
+    };
+
+  return (
+    <div
+      className="index-menu"
+      ref={rootRef}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return;
+        setOpen(false);
+        buttonRef.current?.focus();
+      }}
+    >
+      <button
+        ref={buttonRef}
+        className={`icon-button ${open ? "on" : ""}`}
+        aria-label={t("index.search")}
+        aria-expanded={open}
+        title={`${t("index.search")} (${SEARCH_KEYS})`}
+        onClick={() => (open ? setOpen(false) : show())}
+      >
+        <SearchIcon />
+      </button>
+      {/* Stays mounted to keep the search. */}
+      <div className="index-popover" role="dialog" aria-label={t("index.title")} hidden={!open}>
+        <IndexPanel {...rest} inputRef={inputRef} onOpenPerson={pick(onOpenPerson)} onOpenPartner={pick(onOpenPartner)} onOpenNode={pick(onOpenNode)} />
+      </div>
+    </div>
+  );
+}
+
+function IndexPanel({
+  view,
+  inputRef,
+  personId,
+  partnerId,
+  selectedId,
+  onOpenPerson,
+  onOpenPartner,
+  onOpenNode,
+}: Props & { inputRef: RefObject<HTMLInputElement | null> }) {
   const [query, setQuery] = useState("");
   const index = useMemo(() => searchIndex(view, query), [view, query]);
   const allocations = useMemo(() => personAllocations(view), [view]);
@@ -66,17 +153,12 @@ export function IndexPanel({ view, inputRef, personId, partnerId, selectedId, on
       e.preventDefault();
       entries[at + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
     } else if (at === 0 && e.key === "Enter" && query.trim()) entries[1]?.click();
-    else if (e.key === "Escape") {
-      setQuery("");
-      entries[0].focus();
-    }
   };
 
   return (
     <div className="index" onKeyDown={onKeyDown}>
       <div className="index-search">
         <input
-          data-no-edit
           ref={inputRef}
           type="search"
           value={query}

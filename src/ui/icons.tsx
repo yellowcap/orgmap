@@ -1,4 +1,4 @@
-// Line icons for the top bar, drawn in the current text colour.
+// Line icons for the top bar and tabs, drawn in the current text colour.
 
 import type { ReactNode } from "react";
 
@@ -26,6 +26,12 @@ export const SearchIcon = () => (
   <Icon>
     <circle cx="7" cy="7" r="4.5" />
     <path d="m10.3 10.3 3.7 3.7" />
+  </Icon>
+);
+
+export const HistoryIcon = () => (
+  <Icon>
+    <path d="M2.5 2.5V6H6M2.8 6A5.5 5.5 0 1 1 2.5 8.7M8 5v3.3l2.3 1.4" />
   </Icon>
 );
 
