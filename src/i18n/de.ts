@@ -22,8 +22,8 @@ export const de: Messages = {
   "vocab.newCircle": "Neuer Kreis",
   "vocab.newRole": "Neue Rolle",
 
-  "lib.kicker": "Kreise · Rollen · Struktur",
-  "lib.lede": "Bilde ab, wie sich dein Team organisiert. Alles bleibt in diesem Browser; als Datei nimmst du es mit.",
+  "lib.by": "Ein Open-Source-Projekt von",
+  "lib.lede": "orgmap zeigt, wie sich ein Team organisiert: seine Kreise, seine Rollen und wer sie übernimmt. bureau8 stellt es allen zur Verfügung, die neue Formen der Zusammenarbeit entwickeln. Alles bleibt in diesem Browser; als Datei nimmst du es mit.",
   "lib.you": "01 — Du",
   "lib.yourName": "Dein Name, erscheint im Änderungsprotokoll",
   "lib.yourNamePlaceholder": "z. B. Andrea",
@@ -38,6 +38,10 @@ export const de: Messages = {
   "lib.delete": "Löschen",
   "lib.deleteTitle": "Aus diesem Browser löschen",
   "lib.deleteConfirm": "„{name}“ aus diesem Browser löschen? Exportierte Dateien sind nicht betroffen.",
+  "lib.about": "04 — Über das Projekt",
+  "lib.aboutText": "bureau8 ist ein Raum für Reflexion und Entwicklung, mit Beratung, Coaching und Training. orgmap ist das Open-Source-Werkzeug dazu, das Selbstorganisation sichtbar macht: frei nutzbar, mit offenem Code.",
+  "lib.visit": "Zu bureau8",
+  "lib.source": "Quellcode auf GitHub",
 
   "editor.back": "Zur Übersicht",
   "editor.undo": "Rückgängig",

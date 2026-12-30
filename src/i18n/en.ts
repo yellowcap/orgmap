@@ -23,8 +23,8 @@ export const en = {
   "vocab.newCircle": "New circle",
   "vocab.newRole": "New role",
 
-  "lib.kicker": "Circles · Roles · Structure",
-  "lib.lede": "Map how your team organises itself. Everything stays in this browser; take it with you as a file.",
+  "lib.by": "An open source project by",
+  "lib.lede": "orgmap shows how a team organises itself: its circles, its roles and who takes them on. bureau8 makes it available to anyone developing new ways of working together. Everything stays in this browser; take it with you as a file.",
   "lib.you": "01 — You",
   "lib.yourName": "Your name, shown in the change log",
   "lib.yourNamePlaceholder": "e.g. Andrea",
@@ -39,6 +39,10 @@ export const en = {
   "lib.delete": "Delete",
   "lib.deleteTitle": "Delete from this browser",
   "lib.deleteConfirm": "Delete “{name}” from this browser? Exported files are not affected.",
+  "lib.about": "04 — About the project",
+  "lib.aboutText": "bureau8 is a space for reflection and development, with consulting, coaching and training. orgmap is its open source tool for making self-organisation visible: free to use, with open code.",
+  "lib.visit": "Visit bureau8",
+  "lib.source": "Source code on GitHub",
 
   "editor.back": "Back to library",
   "editor.undo": "Undo",

@@ -264,6 +264,22 @@ select {
   margin: 0;
 }
 
+.library a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.about p {
+  max-width: 62ch;
+  margin: 0 0 14px;
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
 .sheet {
   border-top: 1px solid var(--ink);
   padding: 14px 0 32px;

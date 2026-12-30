@@ -12,6 +12,9 @@ import { pickFile } from "./files";
 import { TextField } from "./fields";
 import { useNameGate } from "./NameGate";
 
+const BUREAU8_URL = "https://bureau8.ch/";
+const SOURCE_URL = "https://github.com/yellowcap/orgmap";
+
 interface Props {
   author: string;
   onAuthorChange: (name: string) => void;
@@ -74,7 +77,9 @@ export function Library({ author, onAuthorChange, onOpen }: Props) {
           <h1 className="wordmark">orgmap</h1>
           <LanguagePicker />
         </div>
-        <p className="kicker">{t("lib.kicker")}</p>
+        <p className="kicker">
+          {t("lib.by")} <a href={BUREAU8_URL}>bureau8</a>
+        </p>
         <p className="lede">{t("lib.lede")}</p>
       </header>
 
@@ -130,6 +135,15 @@ export function Library({ author, onAuthorChange, onOpen }: Props) {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="sheet about">
+        <h2 className="label">{t("lib.about")}</h2>
+        <p>{t("lib.aboutText")}</p>
+        <p className="about-links">
+          <a href={BUREAU8_URL}>{t("lib.visit")}</a>
+          <a href={SOURCE_URL}>{t("lib.source")}</a>
+        </p>
       </section>
       {gate.dialog}
     </div>

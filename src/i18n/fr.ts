@@ -22,8 +22,8 @@ export const fr: Messages = {
   "vocab.newCircle": "Nouveau cercle",
   "vocab.newRole": "Nouveau rôle",
 
-  "lib.kicker": "Cercles · Rôles · Structure",
-  "lib.lede": "Représentez la façon dont votre équipe s'organise. Tout reste dans ce navigateur ; emportez-le sous forme de fichier.",
+  "lib.by": "Un projet open source de",
+  "lib.lede": "orgmap montre comment une équipe s'organise : ses cercles, ses rôles et les personnes qui les assument. bureau8 le met à la disposition de toutes celles et ceux qui développent de nouvelles formes de collaboration. Tout reste dans ce navigateur ; emportez-le sous forme de fichier.",
   "lib.you": "01 — Vous",
   "lib.yourName": "Votre nom, affiché dans l'historique",
   "lib.yourNamePlaceholder": "p. ex. Andrea",
@@ -38,6 +38,10 @@ export const fr: Messages = {
   "lib.delete": "Supprimer",
   "lib.deleteTitle": "Supprimer de ce navigateur",
   "lib.deleteConfirm": "Supprimer « {name} » de ce navigateur ? Les fichiers exportés ne sont pas concernés.",
+  "lib.about": "04 — À propos du projet",
+  "lib.aboutText": "bureau8 est un espace de réflexion et de développement qui propose conseil, coaching et formation. orgmap est son outil open source pour rendre l'auto-organisation visible : libre d'utilisation, avec un code ouvert.",
+  "lib.visit": "Découvrir bureau8",
+  "lib.source": "Code source sur GitHub",
 
   "editor.back": "Retour à la liste",
   "editor.undo": "Annuler",
