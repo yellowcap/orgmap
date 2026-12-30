@@ -35,6 +35,12 @@ export const SaveIcon = () => (
   </Icon>
 );
 
+export const RefreshIcon = () => (
+  <Icon>
+    <path d="M13.5 2.5V6H10M13.2 6A5.5 5.5 0 1 0 13.5 8.7" />
+  </Icon>
+);
+
 export const ShareIcon = () => (
   <Icon>
     <circle cx="4" cy="8" r="2" />

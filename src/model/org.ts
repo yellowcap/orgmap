@@ -82,7 +82,7 @@ const msg = (key: string, values?: Record<string, LogValue>): LogMessage => ({ k
 
 /** An error the user can act on; `code` is translated by the UI. */
 export class OrgError extends Error {
-  constructor(readonly code: "notOrgmap" | "notOrgmapJson" | "notOrgmapCsv" | "roleHasChildren" | "roleIsLeaf" | "moveIntoSelf" | "removeRoot" | "otherOrg") {
+  constructor(readonly code: "notOrgmap" | "notOrgmapJson" | "notOrgmapCsv" | "roleHasChildren" | "roleIsLeaf" | "moveIntoSelf" | "removeRoot" | "otherOrg" | "sheetLink" | "sheetAccess" | "sheetContent" | "sheetOtherOrg") {
     super(code);
   }
 }
@@ -104,6 +104,11 @@ const META = "meta";
 const STRUCTURE = "structure";
 const PEOPLE = "people";
 const PARTNERS = "partners";
+/** Key in the meta map. */
+const SHEET = "sheet";
+
+/** Changes to what the CSV does not hold, so that loading a sheet leaves them alone. */
+const NOT_IN_SHEET = new Set(["sheetLink", "sheetUnlink", "workload", "partnerEdit", "personAdd", "partnerAdd"]);
 
 // Keys inside a tree node's data map.
 const LIST_KEYS: Record<ListField, string> = {
@@ -211,6 +216,42 @@ export class OrgDoc {
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  // ---- link to a Google Sheet (see src/model/sheet.ts) ----------------------
+
+  /** Address of the sheet this map is linked to; empty if none. Can come from others, so parse it before use. */
+  get sheetUrl(): string {
+    const url = this.doc.getMap(META).get(SHEET);
+    return typeof url === "string" ? url : "";
+  }
+
+  /** Empty unlinks. */
+  setSheetUrl(url: string) {
+    if (url === this.sheetUrl) return;
+    this.change(msg(url ? "sheetLink" : "sheetUnlink"), () => this.putSheetUrl(url));
+  }
+
+  /** When the linked sheet was last loaded into the map. */
+  lastSheetLoad(): HistoryEntry | undefined {
+    const last = this.history().find((e) => e.message.key === "sheetLoaded" || e.message.key === "sheetLink");
+    return last?.message.key === "sheetLoaded" ? last : undefined;
+  }
+
+  /**
+   * How many changes to the map are in none of the given versions, leaving out
+   * those a sheet cannot overwrite. Null if none of the versions is known.
+   */
+  changesSince(tags: string[]): number | null {
+    const known = tags.flatMap((tag) => {
+      const frontiers = this.parseTag(tag);
+      return frontiers ? [this.doc.frontiersToVV(frontiers).toJSON()] : [];
+    });
+    if (!known.length) return null;
+    return this.history().filter(({ peer, frontiers, message }) => {
+      if (NOT_IN_SHEET.has(message.key)) return false;
+      return !known.some((version) => frontiers[0].counter < (version.get(peer as `${number}`) ?? 0));
+    }).length;
   }
 
   // ---- structure -----------------------------------------------------------
@@ -520,6 +561,11 @@ export class OrgDoc {
 
   /** The organisation at a `versionTag`; null if this copy does not contain that version. */
   viewAtTag(tag: string): OrgView | null {
+    const frontiers = this.parseTag(tag);
+    return frontiers && buildView(this.doc.forkAt(frontiers));
+  }
+
+  private parseTag(tag: string): Frontiers | null {
     const known = this.doc.oplogVersion().toJSON();
     const frontiers: Frontiers = [];
     for (const part of tag.split("+")) {
@@ -527,12 +573,17 @@ export class OrgDoc {
       if (!m || Number(m[1]) >= (known.get(m[2] as `${number}`) ?? 0)) return null;
       frontiers.push({ peer: m[2] as `${number}`, counter: Number(m[1]) });
     }
-    return buildView(this.doc.forkAt(frontiers));
+    return frontiers;
   }
 
   /** Brings the org back to the state after `entry`, as a new change on top of history. */
   restore(entry: HistoryEntry) {
-    this.change(msg("restore", { time: entry.time, what: entry.message }), () => this.doc.revertTo(entry.frontiers));
+    this.change(msg("restore", { time: entry.time, what: entry.message }), () => {
+      const sheet = this.sheetUrl;
+      this.doc.revertTo(entry.frontiers);
+      // The link says where the map is shared, whatever version of it is shown.
+      if (this.sheetUrl !== sheet) this.putSheetUrl(sheet);
+    });
   }
 
   // ---- files ---------------------------------------------------------------
@@ -622,6 +673,11 @@ export class OrgDoc {
     const p = this.view().partners.find((x) => x.id === id);
     if (!p) throw new Error(`Unknown partner ${id}`);
     return p;
+  }
+
+  private putSheetUrl(url: string) {
+    if (url) this.doc.getMap(META).set(SHEET, url);
+    else this.doc.getMap(META).delete(SHEET);
   }
 
   private data(id: TreeID): LoroMap {

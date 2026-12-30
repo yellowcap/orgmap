@@ -267,6 +267,77 @@ export function knowsVersion(org: OrgDoc, file: CsvFile): boolean {
 /** Carries the edits in the file over to the organisation, as one change. */
 export function applyCSV(org: OrgDoc, file: CsvFile, removeMissing: boolean): CsvResult {
   if (file.orgId && file.orgId !== org.id) throw new OrgError("otherOrg");
+  return asOneChange(org, { key: "csvImported", values: { file: file.name } }, () => carryOver(org, file, removeMissing));
+}
+
+/**
+ * Makes the map match a linked sheet, as one change. Unlike with `applyCSV`,
+ * the sheet wins over anything changed in the map: it is loaded again and
+ * again, so the version in its first row says nothing about what was edited
+ * since the last time. What the sheet does not hold stays, such as workloads.
+ */
+export function applySheet(org: OrgDoc, file: CsvFile, removeMissing: boolean): CsvResult {
+  if (file.orgId && file.orgId !== org.id) throw new OrgError("otherOrg");
+  return asOneChange(org, { key: "sheetLoaded" }, () => {
+    restoreNames(org, file);
+    return carryOver(org, { ...file, version: "" }, removeMissing);
+  });
+}
+
+/** What `applySheet` would do, worked out on a copy. */
+export function previewSheet(org: OrgDoc, file: CsvFile, removeMissing: boolean): CsvResult {
+  return applySheet(OrgDoc.fromBytes(org.exportBytes(), org.author), file, removeMissing);
+}
+
+/**
+ * How many changes to the map were made since it was last the same as the
+ * sheet: loaded from it, or exported to it. Null if that never happened.
+ */
+export function changesSinceSheet(org: OrgDoc, file: CsvFile): number | null {
+  return org.changesSince(sheetVersions(org, file));
+}
+
+function sheetVersions(org: OrgDoc, file: CsvFile): string[] {
+  const loaded = org.lastSheetLoad();
+  return [loaded ? org.versionTag(loaded.frontiers) : "", file.version].filter(Boolean);
+}
+
+/**
+ * People and partners who were renamed in the map get back the name the sheet
+ * has. Otherwise they would be taken for new ones, without their workload or contact.
+ */
+function restoreNames(org: OrgDoc, file: CsvFile) {
+  const inSheet = (column: "people" | "partners", name: string) =>
+    file.rows.some(({ cells }) =>
+      splitOutside(cells[column] ?? "", /[\n;]/).some((entry) => {
+        const rest = fold(entry).startsWith(fold(name)) ? fold(entry).slice(fold(name).length) : null;
+        return rest !== null && /^(\s*\(.*\)|[\s:,–-]+[\d.,]+\s*%)?$/.test(rest);
+      }),
+    );
+  for (const tag of sheetVersions(org, file)) {
+    const before = org.viewAtTag(tag);
+    if (!before) continue;
+    for (const column of ["people", "partners"] as const) {
+      for (const { id, name } of before[column]) {
+        const all = org.view()[column];
+        const now = all.find((x) => x.id === id);
+        if (!now || !name || all.some((x) => fold(x.name) === fold(name)) || !inSheet(column, name) || inSheet(column, now.name)) continue;
+        if (column === "people") org.renamePerson(id, name);
+        else org.renamePartner(id, name);
+      }
+    }
+  }
+}
+
+function asOneChange(org: OrgDoc, message: LogMessage, fn: () => Omit<CsvResult, "changes">): CsvResult {
+  let result!: Omit<CsvResult, "changes">;
+  const changes = org.batch(message, () => {
+    result = fn();
+  });
+  return { changes, ...result };
+}
+
+function carryOver(org: OrgDoc, file: CsvFile, removeMissing: boolean): Omit<CsvResult, "changes"> {
   const now = org.view();
   const exported = file.version ? org.viewAtTag(file.version) : null;
   const base = exported ?? now;
@@ -414,42 +485,40 @@ export function applyCSV(org: OrgDoc, file: CsvFile, removeMissing: boolean): Cs
 
   // 4. Carry it out, from the top down so that every parent exists and is in place.
   const people = new PeopleCells(org, base, (row, text) => warn("percent", row, text));
-  const changes = org.batch({ key: "csvImported", values: { file: file.name } }, () => {
-    const visit = (s: Slot) => {
-      const { row, cur } = s;
-      const wanted = row && typeCell(s);
-      if (row?.cells.type && !wanted) warn("type", row, row.cells.type);
-      const kids = s.children.filter((c) => !removed(c));
-      if (cur) {
-        s.id = cur.id;
-        if (row?.cells.name === "" && cur.name) warn("noName", row, cur.name);
-        else if (row?.cells.name && row.cells.name !== clean(s.base!.name)) org.rename(cur.id, row.cells.name);
-        if (s.parent && s.parent.id !== cur.parentId) org.move(cur.id, s.parent.id!, placeIn(org, s.parent.id!, cur.type));
-        if (kids.length || (wanted === "circle" && s.base!.type !== "circle")) org.setType(cur.id, "circle");
-      } else {
-        s.id = org.addNode(s.parent!.id!, kids.length || wanted === "circle" ? "circle" : "role", s.name);
-      }
-      if (row) {
-        const { purpose, notes, accountabilities } = row.cells;
-        if (purpose !== undefined && purpose !== clean(s.base?.purpose ?? "")) org.setPurpose(s.id, purpose);
-        if (accountabilities !== undefined) applyList(org, s.id, s.base?.accountabilities ?? [], accountabilities);
-        people.apply(s.id, s.base, row);
-        if (notes !== undefined && notes !== clean(s.base?.notes ?? "")) org.setNotes(s.id, notes);
-      }
-      kids.forEach(visit);
-    };
-    visit(root);
-    for (const s of slots) if (removed(s) && !(s.parent && removed(s.parent))) org.remove(s.cur!.id);
-    for (const s of slots) {
-      if (!s.cur || !s.row || s.isRoot || typeCell(s) !== "role" || s.base!.type === "role") continue;
-      if (org.view().nodes.get(s.cur.id)!.children.length) warn("typeInUse", s.row, s.name);
-      else org.setType(s.cur.id, "role");
+  const visit = (s: Slot) => {
+    const { row, cur } = s;
+    const wanted = row && typeCell(s);
+    if (row?.cells.type && !wanted) warn("type", row, row.cells.type);
+    const kids = s.children.filter((c) => !removed(c));
+    if (cur) {
+      s.id = cur.id;
+      if (row?.cells.name === "" && cur.name) warn("noName", row, cur.name);
+      else if (row?.cells.name && row.cells.name !== clean(s.base!.name)) org.rename(cur.id, row.cells.name);
+      if (s.parent && s.parent.id !== cur.parentId) org.move(cur.id, s.parent.id!, placeIn(org, s.parent.id!, cur.type));
+      if (kids.length || (wanted === "circle" && s.base!.type !== "circle")) org.setType(cur.id, "circle");
+    } else {
+      s.id = org.addNode(s.parent!.id!, kids.length || wanted === "circle" ? "circle" : "role", s.name);
     }
-    // Last, because only roles can have partners and types are settled by now.
-    for (const s of slots) if (s.row && s.id && !applyPartners(org, base, s.id, s.base, s.row)) warn("partners", s.row, s.name);
-  });
+    if (row) {
+      const { purpose, notes, accountabilities } = row.cells;
+      if (purpose !== undefined && purpose !== clean(s.base?.purpose ?? "")) org.setPurpose(s.id, purpose);
+      if (accountabilities !== undefined) applyList(org, s.id, s.base?.accountabilities ?? [], accountabilities);
+      people.apply(s.id, s.base, row);
+      if (notes !== undefined && notes !== clean(s.base?.notes ?? "")) org.setNotes(s.id, notes);
+    }
+    kids.forEach(visit);
+  };
+  visit(root);
+  for (const s of slots) if (removed(s) && !(s.parent && removed(s.parent))) org.remove(s.cur!.id);
+  for (const s of slots) {
+    if (!s.cur || !s.row || s.isRoot || typeCell(s) !== "role" || s.base!.type === "role") continue;
+    if (org.view().nodes.get(s.cur.id)!.children.length) warn("typeInUse", s.row, s.name);
+    else org.setType(s.cur.id, "role");
+  }
+  // Last, because only roles can have partners and types are settled by now.
+  for (const s of slots) if (s.row && s.id && !applyPartners(org, base, s.id, s.base, s.row)) warn("partners", s.row, s.name);
   warnings.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
-  return { changes, warnings, missing };
+  return { warnings, missing };
 }
 
 /** A new organisation from a CSV file. */

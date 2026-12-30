@@ -5,13 +5,15 @@ import { OrgError, type HistoryEntry, type OrgDoc, type OrgView } from "../model
 import { formatDateTime, t } from "../i18n";
 import { errorMessage, formatLog } from "../i18n/model";
 import { LanguagePicker } from "./LanguagePicker";
-import { toCSV, type CsvFile } from "../model/csv";
+import { previewSheet, toCSV, type CsvFile } from "../model/csv";
 import { fileBaseName, toJSON } from "../model/export";
+import { fetchSheet, parseSheetLink } from "../model/sheet";
 import { download, pickFile } from "./files";
 import { useOrgView } from "./hooks";
 import { CsvDialog } from "./CsvDialog";
+import { SheetDialog } from "./SheetDialog";
 import { autosave, importFile, isCsv, readCsvFile } from "./io";
-import { RedoIcon, SaveIcon, SearchIcon, UndoIcon } from "./icons";
+import { RedoIcon, RefreshIcon, SaveIcon, SearchIcon, UndoIcon } from "./icons";
 import { TextField } from "./fields";
 import { PlanView } from "./PlanView";
 import { IndexPanel } from "./IndexPanel";
@@ -68,6 +70,10 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
   const [preview, setPreview] = useState<HistoryEntry | null>(null);
   const [notice, setNotice] = useState("");
   const [csv, setCsv] = useState<CsvFile | null>(initialCsv ?? null);
+  // What the linked Google Sheet holds, to be loaded into the map.
+  const [sheet, setSheet] = useState<CsvFile | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [showOutline, toggleOutline] = useStoredFlag("orgmap.panel.outline", true);
   const [showSide, toggleSide] = useStoredFlag("orgmap.panel.side", true);
   const [showPartners, togglePartners] = useStoredFlag("orgmap.plan.partners", false);
@@ -147,9 +153,11 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
     return () => window.removeEventListener("keydown", onKey);
   }, [org, readOnly]);
 
-  const flash = (msg: string) => {
+  const noticeTimer = useRef(0);
+  const flash = (msg: string, ms = 4000) => {
     setNotice(msg);
-    setTimeout(() => setNotice(""), 4000);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(""), ms);
   };
 
   const select = (id: TreeID | null) => {
@@ -194,6 +202,33 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
     if (kind === "csv") download(`${base}.csv`, "﻿" + toCSV(view, org.versionTag(preview?.frontiers)), "text/csv");
     if (kind === "svg" && svgRef.current) {
       download(`${base}-plan.svg`, new XMLSerializer().serializeToString(svgRef.current), "image/svg+xml");
+    }
+  };
+
+  const sheetLink = parseSheetLink(org.sheetUrl);
+  const orgRef = useRef(org);
+  orgRef.current = org;
+
+  /** Shows what the sheet would change, or just says that it changes nothing. */
+  const offerSheet = (file: CsvFile) => {
+    setPreview(null);
+    setSheetOpen(false);
+    const { changes, warnings } = previewSheet(org, file, true);
+    if (changes.length || warnings.length) setSheet(file);
+    else flash(t("sheet.same"));
+  };
+
+  const refreshSheet = async () => {
+    if (!sheetLink || refreshing) return;
+    setRefreshing(true);
+    try {
+      const file = await fetchSheet(sheetLink, org.id, t("sheet.name"));
+      if (orgRef.current === org) offerSheet(file);
+    } catch (err) {
+      setSheetOpen(false); // the message would be behind it
+      flash(errorMessage(err), 10_000);
+    } finally {
+      setRefreshing(false);
     }
   };
 
@@ -258,6 +293,18 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
           >
             <RedoIcon />
           </button>
+          {sheetLink && (
+            <button
+              className="icon-button"
+              aria-label={t("sheet.refresh")}
+              aria-busy={refreshing}
+              disabled={readOnly || refreshing}
+              onClick={refreshSheet}
+              title={t("sheet.refresh")}
+            >
+              <RefreshIcon />
+            </button>
+          )}
           <details className="menu">
             <summary className="icon-button" title={t("file.menu")} aria-label={t("file.menu")}>
               <SaveIcon />
@@ -273,6 +320,7 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
               <span className="label">{t("file.bringIn")}</span>
               <button onClick={() => importMerge()}>{t("file.openMerge")}</button>
               <button onClick={() => importMerge(".csv,.tsv,.txt")}>{t("file.applyCsv")}</button>
+              <button onClick={() => setSheetOpen(true)}>{t(sheetLink ? "sheet.manage" : "sheet.menu")}</button>
             </div>
           </details>
           <LivePanel
@@ -431,6 +479,28 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
             setCsv(null);
             if (applied) flash(t("csv.applied", { file: csv.name }));
           }}
+        />
+      )}
+
+      {sheet && (
+        <CsvDialog
+          org={org}
+          live={live}
+          file={sheet}
+          sheet
+          onClose={(applied) => {
+            setSheet(null);
+            if (applied) flash(t("sheet.applied"));
+          }}
+        />
+      )}
+      {sheetOpen && (
+        <SheetDialog
+          org={org}
+          onExport={() => download(`${fileBaseName(live)}.csv`, "\ufeff" + toCSV(live, org.versionTag(), ","), "text/csv")}
+          onRefresh={refreshSheet}
+          onLinked={offerSheet}
+          onClose={() => setSheetOpen(false)}
         />
       )}
 

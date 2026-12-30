@@ -1439,6 +1439,56 @@ select {
   accent-color: var(--ink);
 }
 
+.sheet-warning {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 2px solid var(--accent);
+  font-size: 13px;
+}
+
+.sheet-dialog .csv-body > * + * {
+  margin-top: 12px;
+}
+
+.sheet-dialog ol {
+  margin: 0;
+  padding: 0 0 0 20px;
+}
+
+.sheet-dialog ol > li {
+  padding: 5px 0;
+  border: 0;
+}
+
+.sheet-dialog .assign {
+  margin-top: 4px;
+}
+
+.sheet-dialog .assign button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.sheet-dialog a {
+  color: inherit;
+}
+
+.icon-button[aria-busy="true"] .icon-svg {
+  animation: sheet-spin 1s linear infinite;
+}
+
+@keyframes sheet-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-button[aria-busy="true"] .icon-svg {
+    animation: none;
+  }
+}
+
 /* ---- asking for a name ------------------------------------------------- */
 
 .name-dialog {

@@ -34,6 +34,7 @@ for goals, roadmap and architecture.
   - CSV — one row per circle or role, to edit in a spreadsheet and apply to the
     map again (see below); can also be opened to start a new organisation
   - SVG and print/PDF of the plan
+- A map can be linked to a public Google Sheet and refreshed from it (see below)
 - English, German, French and Italian, picked from the browser's language
   (English otherwise) and switchable in the app; the change log shows each
   person's own language
@@ -68,6 +69,21 @@ changes before it applies them, and they are one step to undo.
 - An apostrophe before `-`, `=`, `+` or `@` keeps spreadsheets from taking the
   text for a formula. It is dropped when the file is read.
 - Not in the file: workloads, what partners do and their contacts, and people and partners without a role.
+
+## Linking a Google Sheet
+
+File → *Link a Google Sheet…* explains the steps: import the CSV export into a
+Google Sheet, share it with “Anyone with the link”, and paste its link. From then on a
+refresh button loads the sheet into the map.
+
+- Orgmap only reads the sheet, without a key or sign-in. To bring changes from
+  the map into it, import the CSV there again; the import replaces everything in the sheet.
+- On a refresh the sheet overwrites the map where the two differ. Orgmap first lists
+  what will change and warns if the map has changes that the sheet does not have. A refresh is
+  one step to undo.
+- What the CSV does not hold stays as it is, such as workloads and people without a role.
+- The link belongs to the map: it is in `.orgmap` files and reaches everyone in a live session.
+- Anyone who has the link to the sheet can read the names and percentages in it.
 
 ## Development
 
@@ -110,6 +126,7 @@ src/model/   data layer, no UI
   search.ts    the index and its search
   export.ts    JSON export and import
   csv.ts       CSV export, reading edited CSV files
+  sheet.ts     links to Google Sheets, reading them
   storage.ts   IndexedDB persistence
   templates.ts example organisation
 src/i18n/    translations (en, de, fr, it), language detection

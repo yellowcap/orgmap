@@ -74,6 +74,13 @@ result over as a file.
   applied. Nodes recreated under new ids by an undo are found by their path.
   The preview runs the import on a copy and lists its log messages; the import
   itself is one change.
+- **Google Sheet** (`src/model/sheet.ts`): the link is in the meta map. A refresh
+  uses the CSV import but compares the sheet with the current map, so the sheet
+  wins. The three-way merge does not carry over: the version in the sheet stays
+  that of the last upload, so from the second refresh on it no longer tells who
+  changed what. The last `sheetLoaded` log entry and the version in the sheet
+  tell whether the map has changes the sheet lacks. Public Excel files are not
+  supported, because Microsoft's API for shared files requires a sign-in.
 
 ## Architecture (M2, live sync)
 
