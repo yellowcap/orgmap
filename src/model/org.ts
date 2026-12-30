@@ -6,6 +6,7 @@
 // attributes edits once documents sync peer-to-peer.
 
 import { LoroDoc, LoroList, LoroMap, UndoManager, VersionVector, type Change, type Frontiers, type TreeID } from "loro-crdt";
+import { FULL_TIME, toPercent } from "./allocation";
 
 export const SCHEMA_VERSION = 1;
 
@@ -15,6 +16,8 @@ export type ListField = "accountabilities";
 export interface Filler {
   personId: string;
   focus: string;
+  /** Share of a full-time position; undefined while not set. */
+  percent?: number;
 }
 
 export interface OrgNode {
@@ -33,6 +36,8 @@ export interface OrgNode {
 export interface Person {
   id: string;
   name: string;
+  /** How much this person works, in percent of a full-time position. */
+  workload: number;
 }
 
 export interface OrgView {
@@ -305,7 +310,9 @@ export class OrgDoc {
     const p = this.person(id);
     this.change(msg("personRemove", { name: p.name }), () => {
       for (const n of this.view().nodes.values()) {
-        if (n.fillers.some((f) => f.personId === id)) this.fillers(n.id).delete(id);
+        if (!n.fillers.some((f) => f.personId === id)) continue;
+        this.fillers(n.id).delete(id);
+        this.data(n.id).delete(percentKey(id));
       }
       this.doc.getMap(PEOPLE).delete(id);
     });
@@ -314,16 +321,20 @@ export class OrgDoc {
   assign(roleId: TreeID, personId: string, focus = "") {
     const n = this.node(roleId);
     if (n.fillers.some((f) => f.personId === personId)) return;
-    this.change(msg("assign", { person: this.person(personId).name, name: n.name }), () =>
-      this.fillers(roleId).set(personId, focus),
-    );
+    this.change(msg("assign", { person: this.person(personId).name, name: n.name }), () => {
+      this.fillers(roleId).set(personId, focus);
+      // Left behind if an earlier version of the app removed the assignment.
+      const data = this.data(roleId);
+      if (data.get(percentKey(personId)) !== undefined) data.delete(percentKey(personId));
+    });
   }
 
   unassign(roleId: TreeID, personId: string) {
     const n = this.node(roleId);
-    this.change(msg("unassign", { person: this.person(personId).name, name: n.name }), () =>
-      this.fillers(roleId).delete(personId),
-    );
+    this.change(msg("unassign", { person: this.person(personId).name, name: n.name }), () => {
+      this.fillers(roleId).delete(personId);
+      this.data(roleId).delete(percentKey(personId));
+    });
   }
 
   setFocus(roleId: TreeID, personId: string, focus: string) {
@@ -333,6 +344,27 @@ export class OrgDoc {
     this.change(msg("focus", { person: this.person(personId).name, name: n.name }), () =>
       this.fillers(roleId).set(personId, focus),
     );
+  }
+
+  /** Undefined clears the percentage. */
+  setPercent(roleId: TreeID, personId: string, value: number | undefined) {
+    const n = this.node(roleId);
+    const current = n.fillers.find((f) => f.personId === personId);
+    const percent = toPercent(value);
+    if (!current || current.percent === percent) return;
+    const values = { person: this.person(personId).name, name: n.name };
+    this.change(percent === undefined ? msg("percentClear", values) : msg("percent", { ...values, percent }), () => {
+      const data = this.data(roleId);
+      if (percent === undefined) data.delete(percentKey(personId));
+      else data.set(percentKey(personId), percent);
+    });
+  }
+
+  setWorkload(personId: string, value: number) {
+    const p = this.person(personId);
+    const workload = toPercent(value);
+    if (workload === undefined || p.workload === workload) return;
+    this.change(msg("workload", { person: p.name, percent: workload }), () => this.personMap(personId).set("workload", workload));
   }
 
   // ---- history -------------------------------------------------------------
@@ -519,6 +551,11 @@ function initNode(data: LoroMap, type: NodeType, name: string) {
   data.set("purpose", "");
 }
 
+// One key per person on the role itself rather than a nested map: two people
+// setting the first percentages of a role at the same time would each create
+// that map, and the merge would keep only one.
+const percentKey = (personId: string) => `percent:${personId}`;
+
 function fieldMsg(field: ListField): LogMessage {
   return msg(`field.${field}`);
 }
@@ -562,7 +599,10 @@ function buildView(doc: LoroDoc): OrgView {
       purpose: (m.purpose as string) ?? "",
       notes: (m.notes as string) ?? "",
       accountabilities: (m[LIST_KEYS.accountabilities] as string[]) ?? [],
-      fillers: Object.entries(fillers).map(([personId, focus]) => ({ personId, focus })),
+      fillers: Object.entries(fillers).map(([personId, focus]) => {
+        const percent = toPercent(m[percentKey(personId)]);
+        return { personId, focus, ...(percent === undefined ? {} : { percent }) };
+      }),
       children: [],
     };
     nodes.set(node.id, node);
@@ -573,10 +613,10 @@ function buildView(doc: LoroDoc): OrgView {
   const roots = doc.getTree(STRUCTURE).toJSON() as TreeJSON[];
   const root = roots.length ? toNode(roots[0], null) : null;
 
-  const peopleJson = doc.getMap(PEOPLE).toJSON() as Record<string, { name: string; createdAt: number }>;
+  const peopleJson = doc.getMap(PEOPLE).toJSON() as Record<string, { name: string; createdAt: number; workload?: unknown }>;
   const people = Object.entries(peopleJson)
     .sort(([, a], [, b]) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
-    .map(([id, p]) => ({ id, name: p.name }));
+    .map(([id, p]) => ({ id, name: p.name, workload: toPercent(p.workload) ?? FULL_TIME }));
 
   return {
     id: meta.get("id") as string,

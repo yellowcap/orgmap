@@ -15,7 +15,8 @@ export interface ExportedRole {
   accountabilities: string[];
   /** Free-form Markdown; missing in files from earlier versions. */
   notes?: string;
-  people: { name: string; focus?: string }[];
+  /** `percent` is the share of a full-time position. */
+  people: { name: string; focus?: string; percent?: number }[];
   roles?: ExportedRole[];
 }
 
@@ -27,7 +28,8 @@ export interface ExportedOrg {
     name: string;
     vocabulary: Record<string, string>;
   };
-  people: { name: string }[];
+  /** `workload` is in percent of a full-time position; 100 if missing. */
+  people: { name: string; workload?: number }[];
   structure: ExportedRole | null;
 }
 
@@ -40,7 +42,7 @@ export function toJSON(view: OrgView): ExportedOrg {
       purpose: n.purpose,
       accountabilities: n.accountabilities,
       notes: n.notes,
-      people: n.fillers.map((f) => ({ name: names.get(f.personId) ?? "?", ...(f.focus ? { focus: f.focus } : {}) })),
+      people: n.fillers.map((f) => ({ name: names.get(f.personId) ?? "?", ...(f.focus ? { focus: f.focus } : {}), ...(f.percent === undefined ? {} : { percent: f.percent }) })),
     };
     if (n.type === "circle") out.roles = n.children.map(convert);
     return out;
@@ -53,7 +55,7 @@ export function toJSON(view: OrgView): ExportedOrg {
       name: view.root?.name ?? "",
       vocabulary: vocabulary(),
     },
-    people: view.people.map((p) => ({ name: p.name })),
+    people: view.people.map((p) => ({ name: p.name, workload: p.workload })),
     structure: view.root ? convert(view.root) : null,
   };
 }
@@ -71,7 +73,7 @@ export function toCSV(view: OrgView): string {
       n.type === "circle" ? v.circle : v.role,
       n.purpose,
       n.accountabilities.join("\n"),
-      n.fillers.map((f) => (names.get(f.personId) ?? "?") + (f.focus ? ` (${f.focus})` : "")).join("\n"),
+      n.fillers.map((f) => (names.get(f.personId) ?? "?") + detail([f.percent === undefined ? "" : `${f.percent}%`, f.focus])).join("\n"),
       n.notes,
     ]);
     n.children.forEach((c) => walk(c, [...path, n.name]));
@@ -89,6 +91,11 @@ function vocabulary() {
     notes: t("vocab.notes"),
     focus: t("vocab.focus"),
   };
+}
+
+function detail(parts: string[]): string {
+  const text = parts.filter(Boolean).join(", ");
+  return text && ` (${text})`;
 }
 
 function csvCell(s: string): string {
@@ -117,12 +124,18 @@ export function fromJSON(data: ExportedOrg, author: string): OrgDoc {
       if (!people.has(name)) people.set(name, org.addPerson(name));
       return people.get(name)!;
     };
-    data.people?.forEach((p) => personId(p.name));
+    data.people?.forEach((p) => {
+      const id = personId(p.name);
+      if (p.workload !== undefined) org.setWorkload(id, p.workload);
+    });
     const fill = (id: TreeID, r: ExportedRole) => {
       if (r.purpose) org.setPurpose(id, r.purpose);
       if (r.notes) org.setNotes(id, r.notes);
       r.accountabilities?.forEach((text) => org.addListItem(id, "accountabilities", text));
-      r.people?.forEach((p) => org.assign(id, personId(p.name), p.focus ?? ""));
+      r.people?.forEach((p) => {
+        org.assign(id, personId(p.name), p.focus ?? "");
+        org.setPercent(id, personId(p.name), p.percent);
+      });
       r.roles?.forEach((child) => {
         const childId = org.addNode(id, child.type === "circle" || child.roles?.length ? "circle" : "role", child.name);
         fill(childId, child);

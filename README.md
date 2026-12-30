@@ -12,7 +12,8 @@ for goals, roadmap and architecture.
 
 - Circles and roles with purpose, responsibilities and free-form notes in
   Markdown
-- People and role assignments with a focus
+- People and role assignments with a focus and a share of time, in percent of a
+  full-time position; totals per person against their workload, and per circle
 - Plan view: zoomable circle packing styled as an architectural drawing, with
   legend; drag to pan, scroll or use the buttons to zoom; outline with drag-and-drop;
   side panels collapse to give the plan more room

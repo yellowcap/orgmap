@@ -4,6 +4,7 @@
 import { useMemo } from "react";
 import type { HistoryEntry, OrgDoc, OrgView } from "../model/org";
 import { formatDate, t } from "../i18n";
+import { circleTotal } from "./Allocation";
 
 interface Props {
   org: OrgDoc;
@@ -30,6 +31,7 @@ function useFacts({ org, view, live, preview }: Props): [string, string | number
 export function OrgOverview(props: Props) {
   const facts = useFacts(props);
   const root = props.view.root;
+  const allocated = root && circleTotal(root);
   return (
     <div className="overview">
       <span className="label">{t("tb.organisation")}</span>
@@ -42,6 +44,12 @@ export function OrgOverview(props: Props) {
             <dd>{value}</dd>
           </div>
         ))}
+        {allocated && (
+          <div className="wide">
+            <dt className="label">{t("alloc.title")}</dt>
+            <dd>{allocated}</dd>
+          </div>
+        )}
       </dl>
     </div>
   );

@@ -36,7 +36,7 @@ result over as a file.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| **M1 Modelling** | Circles and roles; purpose, responsibilities, Markdown notes; people and assignments with focus; circle-packing plan view and outline; change log with undo/redo, preview and restore; local persistence; `.orgmap`/JSON/CSV/SVG export, print; import and merge of files | **First version done** |
+| **M1 Modelling** | Circles and roles; purpose, responsibilities, Markdown notes; people and assignments with focus and time share; circle-packing plan view and outline; change log with undo/redo, preview and restore; local persistence; `.orgmap`/JSON/CSV/SVG export, print; import and merge of files | **First version done** |
 | **M2 Peer-to-peer** | Live sync of the same document between browsers. Share link with the key in the URL fragment; encrypted direct connections (WebRTC via Trystero, public Nostr relays for signalling); presence (who is here, what they have selected); optional TURN settings for strict networks | **First version done** |
 | **M3 Workshop flow** | Guided steps for a coach-led session (e.g. tension harvest → activity cards → clustering → roles → consent check). **Designed with coaches first**; not started on purpose | After coach input |
 | Later | Fallback relay for networks that block WebRTC, hand-off adapters for specific tools (GlassFrog, Peerdom, Nestr), more templates, PWA install | Open |
@@ -49,8 +49,8 @@ result over as a file.
   - `meta` (map): id, createdAt, schemaVersion
   - `structure` (movable tree): one node per circle or role (roles are always leaves); node data holds
     `type`, `name`, `purpose`, `notes` (Markdown), the list `acc`,
-    and `fillers` (personId → focus)
-  - `people` (map): personId → { name, createdAt }
+    `fillers` (personId → focus) and one `percent:<personId>` per share of time
+  - `people` (map): personId → { name, createdAt, workload }
 - **Mutations** live in `src/model/org.ts` (`OrgDoc`). Each one commits exactly
   one Loro change whose message is `{"a": author, "k": key, "v": values}`: a
   translation key plus values, not a sentence, so the log reads in each viewer's

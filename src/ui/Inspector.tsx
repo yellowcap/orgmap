@@ -6,6 +6,7 @@ import type { ListField, NodeType, OrgDoc, OrgNode, OrgView } from "../model/org
 import { t, type MessageKey } from "../i18n";
 import { errorMessage } from "../i18n/model";
 import { ListEditor, TextField } from "./fields";
+import { circleTotal, PercentField } from "./Allocation";
 import { Notes } from "./Notes";
 
 interface Props {
@@ -117,6 +118,13 @@ export function Inspector({ org, view, node, readOnly, onSelect }: Props) {
 
       {list("accountabilities", t("inspector.accPlaceholder"))}
 
+      {isCircle && circleTotal(node) && (
+        <div className="field">
+          <span className="label">{t("alloc.title")}</span>
+          {circleTotal(node)}
+        </div>
+      )}
+
       {!isCircle && (
         <div className="fillers">
           <span className="label">{t("inspector.people")}</span>
@@ -129,6 +137,11 @@ export function Inspector({ org, view, node, readOnly, onSelect }: Props) {
                   placeholder={t("vocab.focus")}
                   aria-label={t("inspector.focusOf", { name: personName.get(f.personId) ?? "?" })}
                   onCommit={(v) => org.setFocus(node.id, f.personId, v)}
+                />
+                <PercentField
+                  value={f.percent}
+                  label={t("alloc.ofFullTime", { name: personName.get(f.personId) ?? "?" })}
+                  onCommit={(v) => org.setPercent(node.id, f.personId, v)}
                 />
                 <button className="ghost icon" onClick={() => org.unassign(node.id, f.personId)} title={t("inspector.unassign")}>
                   ×

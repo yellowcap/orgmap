@@ -879,7 +879,7 @@ select {
 
 .fillers li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 48px auto;
   gap: 8px;
   align-items: center;
 }
@@ -1083,6 +1083,55 @@ select {
 .person-roles {
   margin: 2px 0 4px 22px !important;
   font-size: 13px;
+}
+
+.person-roles li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.workload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: 22px;
+  font-size: 13px;
+}
+
+.alloc-status {
+  margin-left: auto;
+  text-align: right;
+}
+
+.alloc-status.over {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.alloc-status.none,
+.alloc-status.open {
+  color: var(--grey);
+}
+
+.percent {
+  display: inline-flex;
+  align-items: baseline;
+  flex: none;
+  width: 48px;
+}
+
+.percent input {
+  min-width: 0;
+  padding: 2px 2px 2px 0;
+  text-align: right;
+  border-bottom-color: var(--hair);
+}
+
+.overview .wide {
+  grid-column: 1 / -1;
 }
 
 .history section {

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { TreeID } from "loro-crdt";
-import type { OrgDoc, OrgNode, OrgView } from "../model/org";
+import type { OrgDoc, OrgView } from "../model/org";
+import { FULL_TIME, personAllocations } from "../model/allocation";
 import { t } from "../i18n";
+import { AllocationStatus, PercentField } from "./Allocation";
 import { TextField } from "./fields";
 
 interface Props {
@@ -16,10 +18,7 @@ interface Props {
 export function PeoplePanel({ org, view, readOnly, highlightPersonId, onHighlight, onSelectRole }: Props) {
   const [draft, setDraft] = useState("");
 
-  const rolesOf = new Map<string, OrgNode[]>();
-  for (const n of view.nodes.values()) {
-    for (const f of n.fillers) rolesOf.set(f.personId, [...(rolesOf.get(f.personId) ?? []), n]);
-  }
+  const allocations = personAllocations(view);
 
   const add = () => {
     const name = draft.trim();
@@ -32,7 +31,7 @@ export function PeoplePanel({ org, view, readOnly, highlightPersonId, onHighligh
       <p className="muted hint">{t("people.hint")}</p>
       <ul>
         {view.people.map((p) => {
-          const roles = rolesOf.get(p.id) ?? [];
+          const a = allocations.get(p.id)!;
           const on = highlightPersonId === p.id;
           return (
             <li key={p.id} className={on ? "on" : ""}>
@@ -44,7 +43,6 @@ export function PeoplePanel({ org, view, readOnly, highlightPersonId, onHighligh
                   aria-pressed={on}
                 />
                 <TextField value={p.name} disabled={readOnly} aria-label={t("common.name")} onCommit={(v) => v && org.renamePerson(p.id, v)} />
-                <span className="count">{roles.length}</span>
                 {!readOnly && (
                   <button
                     className="ghost icon"
@@ -60,16 +58,32 @@ export function PeoplePanel({ org, view, readOnly, highlightPersonId, onHighligh
                   </button>
                 )}
               </div>
-              {roles.length > 0 && (
+              <div className="workload">
+                <span className="muted">{t("alloc.workload")}</span>
+                <PercentField
+                  value={p.workload}
+                  label={t("alloc.workloadOf", { name: p.name })}
+                  disabled={readOnly}
+                  onCommit={(v) => org.setWorkload(p.id, v ?? FULL_TIME)}
+                />
+                <AllocationStatus a={a} />
+              </div>
+              {a.roles.length > 0 && (
                 <ul className="person-roles">
-                  {roles.map((r) => (
-                    <li key={r.id}>
-                      <button className="link" onClick={() => onSelectRole(r.id)}>
-                        {r.name}
-                      </button>
-                      {r.fillers.find((f) => f.personId === p.id)?.focus && (
-                        <span className="muted"> · {r.fillers.find((f) => f.personId === p.id)?.focus}</span>
-                      )}
+                  {a.roles.map(({ node, focus, percent }) => (
+                    <li key={node.id}>
+                      <span>
+                        <button className="link" onClick={() => onSelectRole(node.id)}>
+                          {node.name}
+                        </button>
+                        {focus && <span className="muted"> · {focus}</span>}
+                      </span>
+                      <PercentField
+                        value={percent}
+                        label={t("alloc.ofFullTime", { name: node.name })}
+                        disabled={readOnly}
+                        onCommit={(v) => org.setPercent(node.id, p.id, v)}
+                      />
                     </li>
                   ))}
                 </ul>

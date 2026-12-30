@@ -92,6 +92,10 @@ export function tp(base: string, n: number, values?: Values): string {
   return t(key, { n, ...values });
 }
 
+export function formatNumber(n: number): string {
+  return n.toLocaleString(current, { maximumFractionDigits: 2 });
+}
+
 export function formatDate(ms: number, options?: Intl.DateTimeFormatOptions): string {
   return new Date(ms).toLocaleDateString(current, options);
 }
