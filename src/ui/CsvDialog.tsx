@@ -1,10 +1,11 @@
 // What an edited CSV file or the linked Google Sheet changes, to check before it is applied.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { applyCSV, applySheet, changesSinceSheet, knowsVersion, previewCSV, previewSheet, type CsvFile, type CsvWarning } from "../model/csv";
 import type { OrgDoc, OrgView } from "../model/org";
 import { t, tp } from "../i18n";
 import { formatLog } from "../i18n/model";
+import { Dialog } from "./Dialog";
 
 interface Props {
   org: OrgDoc;
@@ -17,7 +18,6 @@ interface Props {
 }
 
 export function CsvDialog({ org, live, file, sheet, onClose }: Props) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [removeMissing, setRemoveMissing] = useState(() => sheet || knowsVersion(org, file));
   const { changes, warnings, missing } = useMemo(
     () => (sheet ? previewSheet : previewCSV)(org, file, removeMissing),
@@ -25,28 +25,13 @@ export function CsvDialog({ org, live, file, sheet, onClose }: Props) {
   );
   const unsaved = useMemo(() => (sheet ? changesSinceSheet(org, file) : 0), [org, live, file, sheet]);
 
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-
   const apply = () => {
     (sheet ? applySheet : applyCSV)(org, file, removeMissing);
     onClose(true);
   };
 
   return (
-    <dialog
-      ref={ref}
-      className="csv-dialog"
-      aria-labelledby="csv-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose(false);
-      }}
-    >
-      <h2 id="csv-title">{sheet ? t("sheet.changesTitle") : t("csv.title", { file: file.name })}</h2>
+    <Dialog className="csv-dialog" title={sheet ? t("sheet.changesTitle") : t("csv.title", { file: file.name })} onCancel={() => onClose(false)}>
       {changes.length > 0 && unsaved !== 0 && (
         <p className="sheet-warning" role="alert">
           {unsaved === null ? t("sheet.overwriteFirst") : tp("sheet.overwrite", unsaved)}
@@ -54,7 +39,7 @@ export function CsvDialog({ org, live, file, sheet, onClose }: Props) {
       )}
       <div className="csv-body">
         {changes.length ? (
-          <ul className="csv-changes">
+          <ul>
             {changes.map((c, i) => (
               <li key={i}>{formatLog(c)}</li>
             ))}
@@ -65,7 +50,7 @@ export function CsvDialog({ org, live, file, sheet, onClose }: Props) {
         {warnings.length > 0 && (
           <>
             <h3 className="label">{t("csv.check")}</h3>
-            <ul className="csv-warnings">
+            <ul>
               {warnings.map((w, i) => (
                 <li key={i}>{warningText(w)}</li>
               ))}
@@ -85,7 +70,7 @@ export function CsvDialog({ org, live, file, sheet, onClose }: Props) {
         </button>
         <button onClick={() => onClose(false)}>{t("common.cancel")}</button>
       </div>
-    </dialog>
+    </Dialog>
   );
 }
 

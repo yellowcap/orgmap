@@ -99,13 +99,14 @@ result over as a file.
 - **Protocol** (`src/sync/session.ts`, transport-agnostic, unit-tested with an
   in-memory hub): on connect both sides send `hello` (org id + Loro version
   vector) and answer with the updates the other is missing; afterwards every
-  local commit is broadcast as a Loro update. Peers with a different org id are
+  local commit, and what a merged file adds, is broadcast as a Loro update. Peers with a different org id are
   ignored. Loro merges in any order, so reconnects after offline edits converge.
   `presence` carries name and selection for the markers on the plan.
 - **Joining:** a browser without the organisation starts from a blank document
   and shows a waiting screen until the first sync arrives, then saves it.
 - **Saving:** every change, local or remote, is written to IndexedDB at once
-  (coalesced), and again when the page is hidden.
+  (coalesced), and again when the page is hidden. A save first merges what is
+  stored, so two tabs with the same organisation do not overwrite each other.
 
 ### Rules that keep peer-to-peer possible
 

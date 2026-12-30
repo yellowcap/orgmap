@@ -57,12 +57,12 @@ describe("OrgDoc structure", () => {
 
   it("edits list fields", () => {
     const { org, finance } = sample();
-    org.addListItem(finance, "accountabilities", "Paying invoices");
-    org.addListItem(finance, "accountabilities", "Budgeting");
-    org.updateListItem(finance, "accountabilities", 0, "Paying bills");
-    org.moveListItem(finance, "accountabilities", 1, 0);
+    org.addListItem(finance, "Paying invoices");
+    org.addListItem(finance, "Budgeting");
+    org.updateListItem(finance, 0, "Paying bills");
+    org.moveListItem(finance, 1, 0);
     expect(org.view().nodes.get(finance)?.accountabilities).toEqual(["Budgeting", "Paying bills"]);
-    org.removeListItem(finance, "accountabilities", 0);
+    org.removeListItem(finance, 0);
     expect(org.view().nodes.get(finance)?.accountabilities).toEqual(["Paying bills"]);
   });
 
@@ -169,7 +169,7 @@ describe("files", () => {
     const { org, finance, ops } = sample();
     const copy = OrgDoc.fromBytes(org.exportBytes(), "Bob");
     org.rename(finance, "Money");
-    copy.addListItem(ops, "accountabilities", "Running the warehouse");
+    copy.addListItem(ops, "Running the warehouse");
     org.merge(copy.exportBytes());
     const v = org.view();
     expect(v.nodes.get(finance)?.name).toBe("Money");
@@ -188,7 +188,7 @@ describe("files", () => {
     const bob = org.addPerson("Bob");
     org.assign(finance, bob, "Mondays");
     org.addNode(ops, "role", "Shipping");
-    org.addListItem(finance, "accountabilities", "Paying invoices");
+    org.addListItem(finance, "Paying invoices");
     org.setNotes(finance, "## Bank\n\n- **IBAN** in the safe");
     const json = toJSON(org.view());
     const copy = fromJSON(JSON.parse(JSON.stringify(json)), "Cy");
@@ -203,8 +203,8 @@ describe("files", () => {
 
   it("exports CSV with escaped multi-line cells", () => {
     const { org, finance } = sample();
-    org.addListItem(finance, "accountabilities", "Pay, on time");
-    org.addListItem(finance, "accountabilities", "Budget");
+    org.addListItem(finance, "Pay, on time");
+    org.addListItem(finance, "Budget");
     const csv = toCSV(org.view(), org.versionTag(), ",");
     expect(csv.split("\r\n")[0]).toBe("Name,Part of,Type,Purpose,Responsibilities,People,Notes,Partners,ID (do not change)");
     expect(csv).toContain(`Finance,Acme,Role,,"Pay, on time\nBudget",,,,${finance}`);
@@ -278,5 +278,31 @@ describe("partners", () => {
     expect(again.structure).toEqual(json.structure);
     expect(json.structure!.roles![0].partners).toEqual([{ name: "Bank", note: "Loan" }]);
     expect(toCSV(org.view(), org.versionTag())).toContain("Bank (Loan)");
+  });
+});
+
+describe("people", () => {
+  it("stay in the order they were added, also when an import adds many at once", () => {
+    const org = OrgDoc.create({ name: "Acme", author: "Ada" });
+    const names = Array.from({ length: 30 }, (_, i) => `Person ${i}`);
+    org.batch({ key: "imported" }, () => names.forEach((name) => org.addPerson(name)));
+    expect(org.view().people.map((p) => p.name)).toEqual(names);
+  });
+});
+
+describe("files", () => {
+  it("says so when a file is not an orgmap file", () => {
+    expect(() => OrgDoc.fromBytes(new Uint8Array([1, 2, 3]), "Ada")).toThrow("notOrgmap");
+  });
+
+  it("does nothing when merging a copy with nothing new, and refuses another organisation", () => {
+    const { org } = sample();
+    const copy = org.exportBytes();
+    org.addPerson("Bea");
+    let changes = 0;
+    org.subscribe(() => changes++);
+    org.merge(copy);
+    expect(changes).toBe(0);
+    expect(() => org.merge(sample().org.exportBytes())).toThrow("otherOrg");
   });
 });

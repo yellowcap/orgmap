@@ -1,9 +1,10 @@
 // Asks for a name before the first edit, since the change log shows who made
 // each change. Declining is remembered until the page is loaded again.
 
-import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import { useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { flushSync } from "react-dom";
 import { t } from "../i18n";
+import { Dialog } from "./Dialog";
 
 /** Continues what was interrupted; the name is empty if none was given. */
 type Resume = (name: string) => void;
@@ -44,29 +45,15 @@ export function useNameGate(author: string, onAuthorChange: (name: string) => vo
 
 function NameDialog({ onDone }: { onDone: (name: string) => void }) {
   const [name, setName] = useState("");
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    ref.current!.showModal();
-  }, []);
-
   return (
-    <dialog
-      ref={ref}
-      className="name-dialog"
-      aria-labelledby="name-dialog-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        onDone("");
-      }}
-    >
+    <Dialog className="name-dialog" title={t("name.title")} onCancel={() => onDone("")}>
+      <p>{t("name.why")}</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (name.trim()) onDone(name.trim());
         }}
       >
-        <h2 id="name-dialog-title">{t("name.title")}</h2>
-        <p>{t("name.why")}</p>
         <label className="field">
           <span className="label">{t("editor.yourName")}</span>
           <input autoFocus autoComplete="name" value={name} placeholder={t("lib.yourNamePlaceholder")} onChange={(e) => setName(e.target.value)} />
@@ -80,11 +67,9 @@ function NameDialog({ onDone }: { onDone: (name: string) => void }) {
           </button>
         </div>
       </form>
-    </dialog>
+    </Dialog>
   );
 }
-
-const FIELDS = "input, textarea, select";
 
 /**
  * Handlers for the editor's root element that ask for the name when an edit
@@ -97,14 +82,10 @@ export function editCapture(gate: NameGate) {
     e.stopPropagation();
     gate.ask(resume);
   };
-  const field = (e: SyntheticEvent) => {
-    const el = (e.target as HTMLElement).closest<HTMLElement>(FIELDS);
-    return el?.closest(".pane") ? el : null;
-  };
   const enterField = (e: SyntheticEvent) => {
     if (!gate.needed()) return;
-    const el = field(e);
-    if (el) stop(e, () => el.focus());
+    const el = (e.target as HTMLElement).closest<HTMLElement>("input, textarea, select");
+    if (el?.closest(".pane")) stop(e, () => el.focus());
   };
   return {
     // Before the focus moves, so that a select does not open its list.

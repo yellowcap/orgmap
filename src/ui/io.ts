@@ -1,11 +1,19 @@
-import { OrgDoc } from "../model/org";
+import { OrgDoc, OrgError } from "../model/org";
 import { decodeText, fromCSV, readCSV, type CsvFile } from "../model/csv";
 import { fromJSON } from "../model/export";
-import { loadOrg, saveOrg } from "../model/storage";
+import { loadOrg, updateOrg } from "../model/storage";
 import { readBytes } from "./files";
 
-export async function persist(org: OrgDoc) {
-  await saveOrg({ id: org.id, name: org.view().root?.name ?? "", updatedAt: Date.now(), bytes: org.exportBytes() });
+/** Saves the organisation, together with what another tab has saved of it meanwhile. */
+export function persist(org: OrgDoc): Promise<void> {
+  return updateOrg(org.id, (stored) => {
+    try {
+      if (stored) org.merge(stored.bytes);
+    } catch {
+      // The stored copy cannot be read; replace it.
+    }
+    return { id: org.id, name: org.view().root?.name ?? "", updatedAt: Date.now(), bytes: org.exportBytes() };
+  });
 }
 
 export const isCsv = (file: File) => /\.(csv|tsv|txt)$/i.test(file.name);
@@ -27,13 +35,21 @@ export async function openCsv(file: File, author: string): Promise<{ org: OrgDoc
   return { org };
 }
 
+function parseJSON(text: string) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new OrgError("notOrgmapJson");
+  }
+}
+
 /**
  * Opens an `.orgmap` or JSON file. An `.orgmap` of an organisation already in
  * the library is merged into it, so edits made elsewhere are combined.
  */
 export async function importFile(file: File, author: string): Promise<{ org: OrgDoc; merged: boolean }> {
   if (file.name.toLowerCase().endsWith(".json")) {
-    const org = fromJSON(JSON.parse(await file.text()), author);
+    const org = fromJSON(parseJSON(await file.text()), author);
     await persist(org);
     return { org, merged: false };
   }

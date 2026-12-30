@@ -11,7 +11,7 @@
 
 import type { TreeID } from "loro-crdt";
 import { parsePercent } from "./allocation";
-import { OrgDoc, OrgError, type Connection, type Filler, type LogMessage, type NodeType, type OrgNode, type OrgView } from "./org";
+import { OrgDoc, OrgError, pathTo, type Connection, type Filler, type LogMessage, type NodeType, type OrgNode, type OrgView } from "./org";
 import { getLang, inAllLanguages, t, type MessageKey } from "../i18n";
 
 const COLUMNS = {
@@ -52,9 +52,9 @@ function cellsOf(view: OrgView, n: OrgNode, refs: Map<TreeID, string>): Record<E
     type: t(n.type === "circle" ? "vocab.circle" : "vocab.role"),
     purpose: n.purpose,
     accountabilities: n.accountabilities.join("\n"),
-    people: n.fillers.map((f) => fillerText(f, personName(view, f.personId))).join("\n"),
+    people: n.fillers.map((f) => fillerText(f, nameIn(view.people, f.personId))).join("\n"),
     notes: n.notes,
-    partners: n.partners.map((c) => connectionText(c, partnerName(view, c.partnerId))).join("\n"),
+    partners: n.partners.map((c) => connectionText(c, nameIn(view.partners, c.partnerId))).join("\n"),
   };
 }
 
@@ -75,14 +75,10 @@ const unguard = (s: string) => (/^'+[=+\-@]/.test(s) ? s.slice(1) : s);
 
 /** For each node, its parent's name, with as much of the path as makes it unique. */
 function parentRefs(view: OrgView): Map<TreeID, string> {
+  // "Support", "Operations / Support", "Acme / Operations / Support"
   const suffixes = (n: OrgNode): string[] => {
-    const out: string[] = [];
-    let text = "";
-    for (let at: OrgNode | undefined = n; at; at = at.parentId ? view.nodes.get(at.parentId) : undefined) {
-      text = text ? at.name + PATH + text : at.name;
-      out.push(text);
-    }
-    return out;
+    const names = pathTo(view, n).map((x) => x.name);
+    return names.map((_, i) => names.slice(names.length - 1 - i).join(PATH));
   };
   const count = new Map<string, number>();
   for (const n of view.nodes.values()) for (const s of suffixes(n)) count.set(fold(s), (count.get(fold(s)) ?? 0) + 1);
@@ -96,15 +92,14 @@ function parentRefs(view: OrgView): Map<TreeID, string> {
   return refs;
 }
 
-const personName = (view: OrgView, id: string) => view.people.find((p) => p.id === id)?.name ?? "?";
+/** `list` is the people or the partners. */
+const nameIn = (list: { id: string; name: string }[], id: string) => list.find((x) => x.id === id)?.name ?? "?";
 
 /** "Bea", "Bea (40%)", "Bea (Mondays)" or "Bea (40%, Mondays)". */
 function fillerText(f: Filler, name: string): string {
   const detail = [f.percent === undefined ? "" : `${f.percent}%`, f.focus].filter(Boolean).join(", ");
   return detail ? `${name} (${detail})` : name;
 }
-
-const partnerName = (view: OrgView, id: string) => view.partners.find((p) => p.id === id)?.name ?? "?";
 
 /** "Bank" or "Bank (Loan)". */
 const connectionText = (c: Connection, name: string) => (c.note ? `${name} (${c.note.replace(/\s*\n\s*/g, " ")})` : name);
@@ -254,9 +249,11 @@ interface Slot {
   id?: TreeID;
 }
 
+const copyOf = (org: OrgDoc) => OrgDoc.fromBytes(org.exportBytes(), org.author);
+
 /** What `applyCSV` would do, worked out on a copy. */
 export function previewCSV(org: OrgDoc, file: CsvFile, removeMissing: boolean): CsvResult {
-  return applyCSV(OrgDoc.fromBytes(org.exportBytes(), org.author), file, removeMissing);
+  return applyCSV(copyOf(org), file, removeMissing);
 }
 
 /** Whether rows missing from the file can be taken as deleted on purpose. */
@@ -266,8 +263,7 @@ export function knowsVersion(org: OrgDoc, file: CsvFile): boolean {
 
 /** Carries the edits in the file over to the organisation, as one change. */
 export function applyCSV(org: OrgDoc, file: CsvFile, removeMissing: boolean): CsvResult {
-  if (file.orgId && file.orgId !== org.id) throw new OrgError("otherOrg");
-  return asOneChange(org, { key: "csvImported", values: { file: file.name } }, () => carryOver(org, file, removeMissing));
+  return asOneChange(org, file, { key: "csvImported", values: { file: file.name } }, () => carryOver(org, file, removeMissing));
 }
 
 /**
@@ -277,8 +273,7 @@ export function applyCSV(org: OrgDoc, file: CsvFile, removeMissing: boolean): Cs
  * since the last time. What the sheet does not hold stays, such as workloads.
  */
 export function applySheet(org: OrgDoc, file: CsvFile, removeMissing: boolean): CsvResult {
-  if (file.orgId && file.orgId !== org.id) throw new OrgError("otherOrg");
-  return asOneChange(org, { key: "sheetLoaded" }, () => {
+  return asOneChange(org, file, { key: "sheetLoaded" }, () => {
     restoreNames(org, file);
     return carryOver(org, { ...file, version: "" }, removeMissing);
   });
@@ -286,7 +281,7 @@ export function applySheet(org: OrgDoc, file: CsvFile, removeMissing: boolean): 
 
 /** What `applySheet` would do, worked out on a copy. */
 export function previewSheet(org: OrgDoc, file: CsvFile, removeMissing: boolean): CsvResult {
-  return applySheet(OrgDoc.fromBytes(org.exportBytes(), org.author), file, removeMissing);
+  return applySheet(copyOf(org), file, removeMissing);
 }
 
 /**
@@ -329,7 +324,8 @@ function restoreNames(org: OrgDoc, file: CsvFile) {
   }
 }
 
-function asOneChange(org: OrgDoc, message: LogMessage, fn: () => Omit<CsvResult, "changes">): CsvResult {
+function asOneChange(org: OrgDoc, file: CsvFile, message: LogMessage, fn: () => Omit<CsvResult, "changes">): CsvResult {
+  if (file.orgId && file.orgId !== org.id) throw new OrgError("otherOrg");
   let result!: Omit<CsvResult, "changes">;
   const changes = org.batch(message, () => {
     result = fn();
@@ -389,7 +385,7 @@ function carryOver(org: OrgDoc, file: CsvFile, removeMissing: boolean): Omit<Csv
     if (cur) add({ row, cur, base: was, isRoot: false });
     else {
       const old = cellsOf(base, was, baseRefs);
-      const edited = (["name", "parent", "purpose", "accountabilities", "people", "notes", "partners"] as const).some(
+      const edited = (["name", "parent", "purpose", "people", "notes", "partners"] as const).some(
         (c) => row.cells[c] !== undefined && row.cells[c] !== clean(old[c]),
       );
       if (edited) warn("gone", row, was.name);
@@ -541,13 +537,7 @@ function typeCell(s: Slot): NodeType | undefined {
 }
 
 function namePaths(view: OrgView): Map<TreeID, string> {
-  const paths = new Map<TreeID, string>();
-  const walk = (n: OrgNode, prefix: string) => {
-    paths.set(n.id, prefix + fold(n.name));
-    n.children.forEach((c) => walk(c, prefix + fold(n.name) + PATH));
-  };
-  if (view.root) walk(view.root, "");
-  return paths;
+  return new Map([...view.nodes.values()].map((n) => [n.id, pathTo(view, n).map((x) => fold(x.name)).join(PATH)]));
 }
 
 function loopFrom(start: Slot): Slot[] {
@@ -566,12 +556,20 @@ function placeIn(org: OrgDoc, parentId: TreeID, type: NodeType): number | undefi
   return type === "role" ? org.view().nodes.get(parentId)!.children.filter((c) => c.type === "role").length : undefined;
 }
 
+const BULLET = /^[-*•–]\s+/;
+
+/** Returns a function that takes the first item that passes a test out of `items`. */
+const takeFrom = <T>(items: T[]) => (test: (item: T) => boolean): T | undefined => {
+  const i = items.findIndex(test);
+  return i < 0 ? undefined : items.splice(i, 1)[0];
+};
+
 /** One item per line, with or without list bullets. */
 function applyList(org: OrgDoc, id: TreeID, base: string[], cell: string) {
   if (cell === clean(base.join("\n"))) return;
   const current = () => org.view().nodes.get(id)!.accountabilities;
   const lines = cell.split("\n").map((l) => l.trim()).filter(Boolean);
-  let target = lines.map((l) => (base.includes(l) || current().includes(l) ? l : l.replace(/^[-*•–]\s+/, "")));
+  let target = lines.map((l) => (base.includes(l) || current().includes(l) ? l : l.replace(BULLET, "")));
   if (current().join("\n") !== base.join("\n")) {
     // Changed in the map since the export: keep that, and add and remove what the file did.
     const kept = current().filter((x) => !base.includes(x) || target.includes(x));
@@ -583,13 +581,13 @@ function applyList(org: OrgDoc, id: TreeID, base: string[], cell: string) {
       if (list[i] === target[i]) break;
       const needed = i < list.length && target.indexOf(list[i], i) >= 0;
       const at = list.indexOf(target[i], i);
-      if (at < 0 && (needed || i >= list.length)) org.addListItem(id, "accountabilities", target[i], i);
-      else if (at < 0) org.updateListItem(id, "accountabilities", i, target[i]);
-      else if (needed) org.moveListItem(id, "accountabilities", at, i);
-      else org.removeListItem(id, "accountabilities", i);
+      if (at < 0 && (needed || i >= list.length)) org.addListItem(id, target[i], i);
+      else if (at < 0) org.updateListItem(id, i, target[i]);
+      else if (needed) org.moveListItem(id, at, i);
+      else org.removeListItem(id, i);
     }
   }
-  while (current().length > target.length) org.removeListItem(id, "accountabilities", current().length - 1);
+  while (current().length > target.length) org.removeListItem(id, current().length - 1);
 }
 
 /**
@@ -599,19 +597,16 @@ function applyList(org: OrgDoc, id: TreeID, base: string[], cell: string) {
 function applyPartners(org: OrgDoc, base: OrgView, id: TreeID, was: OrgNode | undefined, row: CsvRow): boolean {
   const cell = row.cells.partners;
   const before = was?.partners ?? [];
-  const nameOf = (partnerId: string) => base.partners.find((p) => p.id === partnerId)?.name ?? partnerName(org.view(), partnerId);
+  const nameOf = (partnerId: string) => base.partners.find((p) => p.id === partnerId)?.name ?? nameIn(org.view().partners, partnerId);
   const textOf = (c: Connection) => clean(connectionText(c, nameOf(c.partnerId)));
   if (cell === undefined || cell === clean(before.map(textOf).join("\n"))) return true;
   if (org.view().nodes.get(id)!.type !== "role") return !cell;
 
   const unused = [...before];
-  const take = (test: (c: Connection) => boolean) => {
-    const i = unused.findIndex(test);
-    return i < 0 ? undefined : unused.splice(i, 1)[0];
-  };
+  const take = takeFrom(unused);
   const known = (text: string) => [...base.partners, ...org.view().partners].some((p) => fold(p.name) === fold(text));
   const entries = splitOutside(cell, /[\n;]/)
-    .map((line) => line.replace(/^[-*•–]\s+/, ""))
+    .map((line) => line.replace(BULLET, ""))
     .map((text) => ({ text, same: take((c) => textOf(c) === text) }));
   for (const { text, same } of entries) {
     if (same) continue;
@@ -646,10 +641,7 @@ class PeopleCells {
     if (cell === undefined || cell === clean(before.map(textOf).join("\n"))) return;
 
     const unused = [...before];
-    const take = (test: (f: Filler) => boolean) => {
-      const i = unused.findIndex(test);
-      return i < 0 ? undefined : unused.splice(i, 1)[0];
-    };
+    const take = takeFrom(unused);
     // Entries that are still as exported first, so that they keep their person.
     const entries = splitPeople(cell, (text) => this.known(text)).map((text) => ({ text, same: take((f) => clean(textOf(f)) === text) }));
     for (const { text, same } of entries) {
@@ -672,7 +664,7 @@ class PeopleCells {
   }
 
   private name(personId: string): string {
-    return this.base.people.find((p) => p.id === personId)?.name ?? personName(this.org.view(), personId);
+    return this.base.people.find((p) => p.id === personId)?.name ?? nameIn(this.org.view().people, personId);
   }
 
   private known(text: string): boolean {
@@ -724,7 +716,7 @@ function splitOutside(text: string, at: RegExp): string[] {
 /** One person per line; semicolons and commas outside brackets also separate. */
 function splitPeople(cell: string, known: (text: string) => boolean): string[] {
   return splitOutside(cell, /[\n;]/)
-    .map((line) => line.replace(/^[-*•–]\s+/, ""))
+    .map((line) => line.replace(BULLET, ""))
     .flatMap((line) => {
       const open = line.endsWith(")") ? openingBracket(line) : -1;
       if (known(line) || (open > 0 && known(line.slice(0, open)))) return [line];

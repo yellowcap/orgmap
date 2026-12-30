@@ -3,6 +3,7 @@
 // per browser. Messages are plain strings with {placeholders}.
 
 import { useSyncExternalStore } from "react";
+import { getSetting, setSetting } from "../settings";
 import { en } from "./en";
 import { de } from "./de";
 import { fr } from "./fr";
@@ -36,12 +37,8 @@ export function detectLang(preferences: readonly string[]): Lang {
 }
 
 function initialLang(): Lang {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (isLang(stored)) return stored;
-  } catch {
-    // No storage (private mode, tests): fall through to detection.
-  }
+  const stored = getSetting(STORAGE_KEY);
+  if (isLang(stored)) return stored;
   const nav = globalThis.navigator;
   return detectLang(nav?.languages?.length ? nav.languages : nav?.language ? [nav.language] : []);
 }
@@ -54,13 +51,7 @@ export function getLang(): Lang {
 }
 
 export function setLang(lang: Lang, remember = true) {
-  if (remember) {
-    try {
-      localStorage.setItem(STORAGE_KEY, lang);
-    } catch {
-      // Not remembered; still switches for this visit.
-    }
-  }
+  if (remember) setSetting(STORAGE_KEY, lang);
   if (lang === current) return;
   current = lang;
   if (typeof document !== "undefined") document.documentElement.lang = lang;

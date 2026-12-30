@@ -46,7 +46,7 @@ interface Props {
   selectedId: TreeID | null;
   focus: Focus;
   highlightPersonId: string | null;
-  peerMarks?: PeerMarks;
+  peerMarks: PeerMarks;
   showPartners: boolean;
   /** Their lines and roles stand out. */
   activePartnerId: string | null;
@@ -161,61 +161,60 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
 
   return (
     <>
-    <div className="plan-box" ref={box}>
-      <svg
-        ref={ref}
-        className="plan"
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox={`${cx - w / 2} ${cy - w / 2} ${w} ${w}`}
-        preserveAspectRatio="xMidYMid meet"
-        onClick={clickBackground}
-        role="img"
-        aria-label={`Plan of ${view.root?.name}`}
-      >
-        <style>{PLAN_CSS}</style>
-        <defs>
-          {nodes
-            .filter((d) => d.data.type === "circle")
-            .map((d) => {
-              const r = Math.max(d.r - clabel * 1.6, d.r * 0.5);
-              return (
-                <path
-                  key={d.data.id}
-                  id={`arc-${d.data.id}`}
-                  d={`M ${d.x - r} ${d.y} A ${r} ${r} 0 0 1 ${d.x + r} ${d.y}`}
-                />
-              );
-            })}
-        </defs>
+      <div className="plan-box" ref={box}>
+        <svg
+          ref={ref}
+          className="plan"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox={`${cx - w / 2} ${cy - w / 2} ${w} ${w}`}
+          preserveAspectRatio="xMidYMid meet"
+          onClick={clickBackground}
+          role="img"
+          aria-label={`${t("tb.plan")}: ${view.root?.name}`}
+        >
+          <style>{PLAN_CSS}</style>
+          <defs>
+            {nodes
+              .filter((d) => d.data.type === "circle")
+              .map((d) => {
+                const r = Math.max(d.r - clabel * 1.6, d.r * 0.5);
+                return (
+                  <path
+                    key={d.data.id}
+                    id={`arc-${d.data.id}`}
+                    d={`M ${d.x - r} ${d.y} A ${r} ${r} 0 0 1 ${d.x + r} ${d.y}`}
+                  />
+                );
+              })}
+          </defs>
 
-        {nodes.filter((d) => d.children).map(shape)}
-        {partners?.lines.map((l) => (
-          <path
-            key={`${l.partnerId}-${l.roleId}`}
-            className={`link ${active.includes(l) ? "on" : active.length ? "dim" : ""}`}
-            d={l.path}
-          />
-        ))}
-        {nodes.filter((d) => !d.children).map(shape)}
+          {nodes.filter((d) => d.children).map(shape)}
+          {partners?.lines.map((l) => (
+            <path
+              key={`${l.partnerId}-${l.roleId}`}
+              className={`link ${active.includes(l) ? "on" : active.length ? "dim" : ""}`}
+              d={l.path}
+            />
+          ))}
+          {nodes.filter((d) => !d.children).map(shape)}
 
-        {partners?.discs.map(({ partner, x, y, r }) => (
-          <circle
-            key={partner.id}
-            className={`n partner ${partner.id === activePartnerId ? "sel" : ""}`}
-            cx={x}
-            cy={y}
-            r={r}
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenPartner(partner.id);
-            }}
-          >
-            <title>{partner.name}</title>
-          </circle>
-        ))}
+          {partners?.discs.map(({ partner, x, y, r }) => (
+            <circle
+              key={partner.id}
+              className={`n partner ${partner.id === activePartnerId ? "sel" : ""}`}
+              cx={x}
+              cy={y}
+              r={r}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenPartner(partner.id);
+              }}
+            >
+              <title>{partner.name}</title>
+            </circle>
+          ))}
 
-        {peerMarks &&
-          nodes.flatMap((d) =>
+          {nodes.flatMap((d) =>
             (peerMarks.get(d.data.id) ?? []).map((p, i) => (
               <g key={`p-${d.data.id}-${i}`}>
                 <circle className="peer" cx={d.x} cy={d.y} r={d.r + (4 + i * 4) / k} stroke={p.colour} />
@@ -233,48 +232,48 @@ export const PlanView = forwardRef<SVGSVGElement, Props>(function PlanView(
             )),
           )}
 
-        {nodes.map((d) => {
-          const n = d.data;
-          const screenR = d.r * k;
-          if (n.type === "circle" && n.children.length) {
-            if (screenR < 40) return null;
+          {nodes.map((d) => {
+            const n = d.data;
+            const screenR = d.r * k;
+            if (n.type === "circle" && n.children.length) {
+              if (screenR < 40) return null;
+              return (
+                <text key={`l-${n.id}`} className="clabel" fontSize={clabel}>
+                  <textPath href={`#arc-${n.id}`} startOffset="50%" textAnchor="middle">
+                    {n.name}
+                  </textPath>
+                </text>
+              );
+            }
+            if (screenR < 16) return null;
             return (
-              <text key={`l-${n.id}`} className="clabel" fontSize={clabel}>
-                <textPath href={`#arc-${n.id}`} startOffset="50%" textAnchor="middle">
-                  {n.name}
-                </textPath>
-              </text>
+              <RoleLabel
+                key={`l-${n.id}`}
+                d={d}
+                name={n.name}
+                isCircle={n.type === "circle"}
+                k={k}
+                size={rlabel}
+                people={n.fillers.map((f) => people.get(f.personId) ?? "?")}
+              />
             );
-          }
-          if (screenR < 16) return null;
-          return (
-            <RoleLabel
-              key={`l-${n.id}`}
-              d={d}
-              name={n.name}
-              isCircle={n.type === "circle"}
-              k={k}
-              size={rlabel}
-              people={n.fillers.map((f) => people.get(f.personId) ?? "?")}
-            />
-          );
-        })}
-        {partners?.discs.map((d) =>
-          d.r * k < 16 ? null : <RoleLabel key={d.partner.id} d={d} name={d.partner.name} isCircle={false} k={k} size={rlabel} people={[]} />,
-        )}
-      </svg>
-    </div>
-    <div className="zoom-controls">
-      <button onClick={() => zoomBy(1 / ZOOM_STEP)} title={t("plan.zoomIn")} aria-label={t("plan.zoomIn")}>
-        +
-      </button>
-      <button onClick={() => zoomBy(ZOOM_STEP)} title={t("plan.zoomOut")} aria-label={t("plan.zoomOut")}>
-        −
-      </button>
-      <button onClick={() => onFocus(null)} title={t("editor.wholeOrg")} aria-label={t("editor.wholeOrg")}>
-        ⤢
-      </button>
-    </div>
+          })}
+          {partners?.discs.map((d) =>
+            d.r * k < 16 ? null : <RoleLabel key={d.partner.id} d={d} name={d.partner.name} isCircle={false} k={k} size={rlabel} people={[]} />,
+          )}
+        </svg>
+      </div>
+      <div className="zoom-controls">
+        <button onClick={() => zoomBy(1 / ZOOM_STEP)} title={t("plan.zoomIn")} aria-label={t("plan.zoomIn")}>
+          +
+        </button>
+        <button onClick={() => zoomBy(ZOOM_STEP)} title={t("plan.zoomOut")} aria-label={t("plan.zoomOut")}>
+          −
+        </button>
+        <button onClick={() => onFocus(null)} title={t("editor.wholeOrg")} aria-label={t("editor.wholeOrg")}>
+          ⤢
+        </button>
+      </div>
     </>
   );
 });
@@ -288,12 +287,9 @@ function RoleLabel({ d, name, isCircle, k, size, people }: { d: Disc; name: stri
   size = Math.max(Math.min(size, (d.r * 1.7) / (longest * charW)), Math.min(size, 8 / k));
   const maxChars = Math.max(4, Math.floor((d.r * 1.7) / (size * charW)));
   const lines = wrap(isCircle ? name.toUpperCase() : name, maxChars, 3);
-  const showMeta = d.r * k > 34;
-  const meta = people.length ? initials(people) : "";
+  const meta = people.length && d.r * k > 34 ? initials(people) : "";
   const lineH = size * 1.25;
-  const extra = showMeta && meta ? 1 : 0;
-  const top = d.y - ((lines.length + extra) * lineH) / 2 + size * 0.85;
-  let row = 0;
+  const top = d.y - ((lines.length + (meta ? 1 : 0)) * lineH) / 2 + size * 0.85;
   return (
     <g>
       {lines.map((l, i) => (
@@ -301,15 +297,15 @@ function RoleLabel({ d, name, isCircle, k, size, people }: { d: Disc; name: stri
           key={i}
           className={isCircle ? "clabel" : "rlabel"}
           x={d.x}
-          y={top + lineH * row++}
+          y={top + lineH * i}
           fontSize={isCircle ? size * 0.9 : size}
           textAnchor="middle"
         >
           {l}
         </text>
       ))}
-      {showMeta && meta && (
-        <text className="meta" x={d.x} y={top + lineH * row++} fontSize={size * 0.8} textAnchor="middle">
+      {meta && (
+        <text className="meta" x={d.x} y={top + lineH * lines.length} fontSize={size * 0.8} textAnchor="middle">
           {meta}
         </text>
       )}

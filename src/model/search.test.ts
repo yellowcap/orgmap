@@ -7,7 +7,7 @@ function sample() {
   const root = org.view().root!.id;
   const finance = org.addNode(root, "circle", "Finance");
   const books = org.addNode(finance, "role", "Bookkeeping");
-  org.addListItem(books, "accountabilities", "Paying invoices");
+  org.addListItem(books, "Paying invoices");
   const events = org.addNode(root, "role", "Events in Zürich");
   org.setPurpose(events, "A good yearly assembly");
   org.setNotes(events, "# Budget\n- **Ask** finance for money");

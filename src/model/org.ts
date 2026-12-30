@@ -1,17 +1,16 @@
 // The organisation document: a single Loro CRDT doc holding the whole org map.
 //
 // Every edit goes through a named mutation that ends in one commit with a
-// human-readable message and the author's display name. That commit history is
-// the change log: it powers undo/redo, version preview and restore, and later
-// attributes edits once documents sync peer-to-peer.
+// message (see LogMessage) and the author's display name. That commit history
+// is the change log: it powers version preview and restore, and attributes
+// edits when documents sync peer-to-peer.
 
-import { LoroDoc, LoroList, LoroMap, UndoManager, VersionVector, type Change, type Frontiers, type TreeID } from "loro-crdt";
+import { decodeImportBlobMeta, LoroDoc, LoroList, LoroMap, UndoManager, VersionVector, type Change, type Frontiers, type TreeID } from "loro-crdt";
 import { FULL_TIME, toPercent } from "./allocation";
 
-export const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 1;
 
 export type NodeType = "circle" | "role";
-export type ListField = "accountabilities";
 
 export interface Filler {
   personId: string;
@@ -70,7 +69,7 @@ export interface OrgView {
 
 /**
  * A change-log message as a key and values rather than a sentence, so every
- * reader sees it in their own language (see src/i18n/log.ts).
+ * reader sees it in their own language (see src/i18n/model.ts).
  */
 export interface LogMessage {
   key: string;
@@ -110,14 +109,13 @@ const SHEET = "sheet";
 /** Changes to what the CSV does not hold, so that loading a sheet leaves them alone. */
 const NOT_IN_SHEET = new Set(["sheetLink", "sheetUnlink", "workload", "partnerEdit", "personAdd", "partnerAdd"]);
 
-// Keys inside a tree node's data map.
-const LIST_KEYS: Record<ListField, string> = {
-  accountabilities: "acc",
-};
+/** Key of the accountabilities in a tree node's data map. */
+const ACCOUNTABILITIES = "acc";
 
 type Listener = () => void;
+type UpdateListener = (update: Uint8Array) => void;
 
-export function newId(): string {
+function newId(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
@@ -145,6 +143,7 @@ export class OrgDoc {
   readonly doc: LoroDoc;
   private undoManager: UndoManager;
   private listeners = new Set<Listener>();
+  private mergeListeners = new Set<UpdateListener>();
   private cached: OrgView | null = null;
   private pushLabel: LogMessage = msg("unnamed");
   private depth = 0;
@@ -186,9 +185,13 @@ export class OrgDoc {
 
   static fromBytes(bytes: Uint8Array, author: string): OrgDoc {
     const doc = new LoroDoc();
-    doc.import(bytes);
+    try {
+      doc.import(bytes);
+    } catch {
+      throw new OrgError("notOrgmap");
+    }
     const org = new OrgDoc(doc, author);
-    if (!org.doc.getMap(META).get("id")) throw new OrgError("notOrgmap");
+    if (!org.id) throw new OrgError("notOrgmap");
     return org;
   }
 
@@ -303,7 +306,7 @@ export class OrgDoc {
     const n = this.node(id);
     const target = this.node(newParentId);
     if (target.type === "role") throw new OrgError("roleIsLeaf");
-    if (this.isAncestor(id, newParentId)) throw new OrgError("moveIntoSelf");
+    if (pathTo(this.view(), target).includes(n)) throw new OrgError("moveIntoSelf");
     const sameParent = n.parentId === newParentId;
     this.change(sameParent ? msg("reorder", { name: n.name }) : msg("move", { name: n.name, to: target.name }), () => {
       this.doc.getTree(STRUCTURE).move(id, newParentId, index);
@@ -317,37 +320,32 @@ export class OrgDoc {
     this.change(message, () => this.doc.getTree(STRUCTURE).delete(id));
   }
 
-  // ---- list fields (accountabilities) -------------------------------------
+  // ---- accountabilities ----------------------------------------------------
 
-  addListItem(id: TreeID, field: ListField, text: string, index?: number) {
+  addListItem(id: TreeID, text: string, index?: number) {
     const n = this.node(id);
-    this.change(msg("itemAdd", { field: fieldMsg(field), name: n.name, text }), () =>
-      this.list(id, field).insert(index ?? n[field].length, text),
-    );
+    this.change(itemMsg("itemAdd", n, text), () => this.list(id).insert(index ?? n.accountabilities.length, text));
   }
 
-  updateListItem(id: TreeID, field: ListField, index: number, text: string) {
+  updateListItem(id: TreeID, index: number, text: string) {
     const n = this.node(id);
-    if (n[field][index] === text) return;
-    this.change(msg("itemEdit", { field: fieldMsg(field), name: n.name, text }), () => {
-      const list = this.list(id, field);
+    if (n.accountabilities[index] === text) return;
+    this.change(itemMsg("itemEdit", n, text), () => {
+      const list = this.list(id);
       list.delete(index, 1);
       list.insert(index, text);
     });
   }
 
-  removeListItem(id: TreeID, field: ListField, index: number) {
+  removeListItem(id: TreeID, index: number) {
     const n = this.node(id);
-    this.change(msg("itemRemove", { field: fieldMsg(field), name: n.name, text: n[field][index] }), () =>
-      this.list(id, field).delete(index, 1),
-    );
+    this.change(itemMsg("itemRemove", n, n.accountabilities[index]), () => this.list(id).delete(index, 1));
   }
 
-  moveListItem(id: TreeID, field: ListField, from: number, to: number) {
-    const n = this.node(id);
+  moveListItem(id: TreeID, from: number, to: number) {
     if (from === to) return;
-    this.change(msg("itemReorder", { field: fieldMsg(field), name: n.name }), () => {
-      const list = this.list(id, field);
+    this.change(itemMsg("itemReorder", this.node(id)), () => {
+      const list = this.list(id);
       const text = list.get(from) as string;
       list.delete(from, 1);
       list.insert(to, text);
@@ -357,13 +355,7 @@ export class OrgDoc {
   // ---- people and assignments ----------------------------------------------
 
   addPerson(name: string): string {
-    const id = newId();
-    this.change(msg("personAdd", { name }), () => {
-      const p = this.doc.getMap(PEOPLE).setContainer(id, new LoroMap());
-      p.set("name", name);
-      p.set("createdAt", Date.now());
-    });
-    return id;
+    return this.addNamed(PEOPLE, name, msg("personAdd", { name }));
   }
 
   renamePerson(id: string, name: string) {
@@ -436,15 +428,7 @@ export class OrgDoc {
   // ---- partners and their connections to roles -----------------------------
 
   addPartner(name: string): string {
-    const id = newId();
-    // Partners are listed by this; an import adds many within a millisecond.
-    const createdAt = Math.max(Date.now(), this.lastPartnerAt() + 1);
-    this.change(msg("partnerAdd", { name }), () => {
-      const p = this.doc.getMap(PARTNERS).setContainer(id, new LoroMap());
-      p.set("name", name);
-      p.set("createdAt", createdAt);
-    });
-    return id;
+    return this.addNamed(PARTNERS, name, msg("partnerAdd", { name }));
   }
 
   renamePartner(id: string, name: string) {
@@ -514,18 +498,17 @@ export class OrgDoc {
   }
 
   undo() {
-    const label = this.undoLabel;
-    this.pushLabel = label;
-    this.doc.setNextCommitMessage(encodeMessage(this.author, msg("undo", { what: label })));
-    this.undoManager.undo();
-    this.changed();
+    this.step("undo", this.undoLabel);
   }
 
   redo() {
-    const label = this.redoLabel;
-    this.pushLabel = label;
-    this.doc.setNextCommitMessage(encodeMessage(this.author, msg("redo", { what: label })));
-    this.undoManager.redo();
+    this.step("redo", this.redoLabel);
+  }
+
+  private step(kind: "undo" | "redo", what: LogMessage) {
+    this.pushLabel = what;
+    this.doc.setNextCommitMessage(encodeMessage(this.author, msg(kind, { what })));
+    this.undoManager[kind]();
     this.changed();
   }
 
@@ -595,10 +578,15 @@ export class OrgDoc {
 
   /** Merges another copy of the same organisation (e.g. a file someone edited offline). */
   merge(bytes: Uint8Array) {
+    const before = this.doc.oplogVersion();
+    const order = before.compare(decodeImportBlobMeta(bytes, false).partialEndVersionVector);
+    if (order !== undefined && order >= 0) return; // nothing new in it
     const other = new LoroDoc();
     other.import(bytes);
     if (other.getMap(META).get("id") !== this.id) throw new OrgError("otherOrg");
     this.doc.import(bytes);
+    const update = this.doc.export({ mode: "update", from: before });
+    this.mergeListeners.forEach((l) => l(update));
     this.changed();
   }
 
@@ -615,8 +603,18 @@ export class OrgDoc {
   }
 
   /** Called with the encoded update of every local change (edits, undo, restore). */
-  onLocalUpdate(listener: (update: Uint8Array) => void): () => void {
+  onLocalUpdate(listener: UpdateListener): () => void {
     return this.doc.subscribeLocalUpdates(listener);
+  }
+
+  /** Like `onLocalUpdate`, and also with what `merge` adds: all that peers do not get from others. */
+  onOutgoing(listener: UpdateListener): () => void {
+    const stop = this.onLocalUpdate(listener);
+    this.mergeListeners.add(listener);
+    return () => {
+      stop();
+      this.mergeListeners.delete(listener);
+    };
   }
 
   /** Applies an update received from a peer. */
@@ -675,6 +673,19 @@ export class OrgDoc {
     return p;
   }
 
+  private addNamed(map: typeof PEOPLE | typeof PARTNERS, name: string, message: LogMessage): string {
+    const id = newId();
+    const all = this.doc.getMap(map);
+    // They are listed by this, and an import adds many within a millisecond.
+    const last = Math.max(0, ...(Object.values(all.toJSON()) as { createdAt?: number }[]).map((x) => x.createdAt ?? 0));
+    this.change(message, () => {
+      const added = all.setContainer(id, new LoroMap());
+      added.set("name", name);
+      added.set("createdAt", Math.max(Date.now(), last + 1));
+    });
+    return id;
+  }
+
   private putSheetUrl(url: string) {
     if (url) this.doc.getMap(META).set(SHEET, url);
     else this.doc.getMap(META).delete(SHEET);
@@ -686,12 +697,11 @@ export class OrgDoc {
     return n.data;
   }
 
-  private list(id: TreeID, field: ListField): LoroList {
+  private list(id: TreeID): LoroList {
     const data = this.data(id);
-    const key = LIST_KEYS[field];
-    const existing = data.get(key);
+    const existing = data.get(ACCOUNTABILITIES);
     if (existing instanceof LoroList) return existing;
-    return data.setContainer(key, new LoroList());
+    return data.setContainer(ACCOUNTABILITIES, new LoroList());
   }
 
   private fillers(id: TreeID): LoroMap {
@@ -707,25 +717,18 @@ export class OrgDoc {
     return p;
   }
 
-  private lastPartnerAt(): number {
-    const all = Object.values(this.doc.getMap(PARTNERS).toJSON()) as { createdAt?: number }[];
-    return Math.max(0, ...all.map((p) => p.createdAt ?? 0));
-  }
-
   private partnerMap(id: string): LoroMap {
     const p = this.doc.getMap(PARTNERS).get(id);
     if (!(p instanceof LoroMap)) throw new Error(`Unknown partner ${id}`);
     return p;
   }
+}
 
-  private isAncestor(ancestorId: TreeID, id: TreeID | null): boolean {
-    const nodes = this.view().nodes;
-    while (id) {
-      if (id === ancestorId) return true;
-      id = nodes.get(id)?.parentId ?? null;
-    }
-    return false;
-  }
+/** A circle or role and all circles around it, from the organisation down. */
+export function pathTo(view: OrgView, node: OrgNode): OrgNode[] {
+  const path: OrgNode[] = [];
+  for (let n: OrgNode | undefined = node; n; n = n.parentId ? view.nodes.get(n.parentId) : undefined) path.unshift(n);
+  return path;
 }
 
 function initNode(data: LoroMap, type: NodeType, name: string) {
@@ -742,8 +745,9 @@ const percentKey = (personId: string) => `percent:${personId}`;
 // Connections are kept on the role for the same reason; the value is the note.
 const partnerKey = (partnerId: string) => `partner:${partnerId}`;
 
-function fieldMsg(field: ListField): LogMessage {
-  return msg(`field.${field}`);
+function itemMsg(key: string, n: OrgNode, text?: string): LogMessage {
+  const values = { field: msg("field.accountabilities"), name: n.name };
+  return msg(key, text === undefined ? values : { ...values, text });
 }
 
 function parseLabel(value: unknown): LogMessage {
@@ -790,7 +794,7 @@ function buildView(doc: LoroDoc): OrgView {
       name: (m.name as string) ?? "",
       purpose: (m.purpose as string) ?? "",
       notes: (m.notes as string) ?? "",
-      accountabilities: (m[LIST_KEYS.accountabilities] as string[]) ?? [],
+      accountabilities: (m[ACCOUNTABILITIES] as string[]) ?? [],
       fillers: Object.entries(fillers).map(([personId, focus]) => {
         const percent = toPercent(m[percentKey(personId)]);
         return { personId, focus, ...(percent === undefined ? {} : { percent }) };

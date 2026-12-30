@@ -318,7 +318,7 @@ export const it: Messages = {
   "log.sheetLoaded": "Caricato il foglio Google",
   "log.addCircle": "Aggiunto il cerchio «{name}» a «{parent}»",
   "log.addRole": "Aggiunto il ruolo «{name}» a «{parent}»",
-  // addCoreRoles and kind: only in logs from versions that had core roles.
+  // addCoreRoles, kind and changeType: only in logs from versions that had core roles.
   "log.addCoreRoles": "Aggiunti i ruoli chiave a «{name}»",
   "log.rename": "Rinominato «{from}» in «{to}»",
   "log.notes": "Modificate le note di «{name}»",

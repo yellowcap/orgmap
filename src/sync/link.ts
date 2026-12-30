@@ -6,6 +6,8 @@
 // connection handshake. The room name on the public signalling relays is
 // derived from the key, so it reveals neither the organisation nor the key.
 
+import { getSetting, setSetting } from "../settings";
+
 const KEY_PREFIX = "orgmap.room.";
 const LIVE_PREFIX = "orgmap.live.";
 const TURN_KEY = "orgmap.turn";
@@ -35,32 +37,15 @@ export function parseJoinHash(hash: string): { orgId: string; key: string } | nu
 // Keys are kept per browser, outside the document, so a shared .orgmap file
 // does not grant access to the live session.
 
-function get(k: string): string | null {
-  try {
-    return localStorage.getItem(k);
-  } catch {
-    return null;
-  }
-}
-
-function set(k: string, v: string | null) {
-  try {
-    if (v === null) localStorage.removeItem(k);
-    else localStorage.setItem(k, v);
-  } catch {
-    // Storage unavailable; sharing works for this session only.
-  }
-}
-
 export const roomKey = {
-  get: (orgId: string) => get(KEY_PREFIX + orgId),
-  set: (orgId: string, key: string) => set(KEY_PREFIX + orgId, key),
+  get: (orgId: string) => getSetting(KEY_PREFIX + orgId),
+  set: (orgId: string, key: string) => setSetting(KEY_PREFIX + orgId, key),
 };
 
 /** Whether this browser should reconnect to the live session when the org opens. */
 export const liveFlag = {
-  get: (orgId: string) => get(LIVE_PREFIX + orgId) === "1",
-  set: (orgId: string, on: boolean) => set(LIVE_PREFIX + orgId, on ? "1" : null),
+  get: (orgId: string) => getSetting(LIVE_PREFIX + orgId) === "1",
+  set: (orgId: string, on: boolean) => setSetting(LIVE_PREFIX + orgId, on ? "1" : null),
 };
 
 export interface TurnSettings {
@@ -73,13 +58,13 @@ export interface TurnSettings {
 export const turnSettings = {
   get(): TurnSettings | null {
     try {
-      const v = JSON.parse(get(TURN_KEY) ?? "null");
+      const v = JSON.parse(getSetting(TURN_KEY) ?? "null");
       return v && typeof v.urls === "string" && v.urls ? v : null;
     } catch {
       return null;
     }
   },
   set(v: TurnSettings | null) {
-    set(TURN_KEY, v && v.urls.trim() ? JSON.stringify(v) : null);
+    setSetting(TURN_KEY, v && v.urls.trim() ? JSON.stringify(v) : null);
   },
 };

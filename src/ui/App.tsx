@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import type { CsvFile } from "../model/csv";
 import { OrgDoc } from "../model/org";
 import { loadOrg } from "../model/storage";
 import { SyncSession } from "../sync/session";
@@ -8,8 +7,9 @@ import { generateKey, liveFlag, parseJoinHash, roomKey } from "../sync/link";
 import { useAuthor } from "./hooks";
 import { t, useLang } from "../i18n";
 import { persist } from "./io";
+import { orgHash } from "./links";
 import { Library } from "./Library";
-import { Editor } from "./Editor";
+import { Editor, type Arrival } from "./Editor";
 import { JoinScreen } from "./JoinScreen";
 
 type Route = { kind: "library" } | { kind: "org"; id: string } | { kind: "join"; orgId: string; key: string };
@@ -21,14 +21,11 @@ function currentRoute(): Route {
   return m ? { kind: "org", id: decodeURIComponent(m[1]) } : { kind: "library" };
 }
 
-const orgHash = (id: string) => `#/org/${encodeURIComponent(id)}`;
-
 export function App() {
   const [author, setAuthor] = useAuthor();
   const [route, setRoute] = useState(currentRoute);
   const [org, setOrg] = useState<OrgDoc | null>(null);
-  // An edited CSV file opened from the library, for the editor to apply.
-  const [csv, setCsv] = useState<CsvFile | null>(null);
+  const [arrival, setArrival] = useState<Arrival>({});
   // Id of the organisation a blank document is waiting to receive from peers.
   const [joiningId, setJoiningId] = useState<string | null>(null);
   const [session, setSession] = useState<SyncSession | null>(null);
@@ -52,12 +49,8 @@ export function App() {
     roomKey.set(orgId, key);
     liveFlag.set(orgId, true);
     loadOrg(orgId).then((stored) => {
-      if (stored) {
-        setOrg(OrgDoc.fromBytes(stored.bytes, who));
-      } else {
-        setOrg(OrgDoc.blank(who));
-        setJoiningId(orgId);
-      }
+      setOrg(stored ? OrgDoc.fromBytes(stored.bytes, who) : OrgDoc.blank(who));
+      setJoiningId(stored ? null : orgId);
       setLiveTick((t) => t + 1);
       location.replace(orgHash(orgId));
     });
@@ -67,7 +60,7 @@ export function App() {
   useEffect(() => {
     if (route.kind === "library") {
       setOrg(null);
-      setCsv(null);
+      setArrival({});
       setJoiningId(null);
       return;
     }
@@ -77,6 +70,7 @@ export function App() {
       if (cancelled) return;
       if (!stored) return void (location.hash = "");
       setOrg(OrgDoc.fromBytes(stored.bytes, who));
+      setArrival({});
     });
     return () => {
       cancelled = true;
@@ -115,8 +109,7 @@ export function App() {
   useEffect(() => {
     if (!org || !joiningId) return;
     const check = () => {
-      if (!org.ready) return;
-      if (org.id !== joiningId) return;
+      if (!org.ready || org.id !== joiningId) return;
       void persist(org);
       setJoiningId(null);
     };
@@ -124,29 +117,26 @@ export function App() {
     return org.subscribe(check);
   }, [org, joiningId]);
 
-  const open = useCallback((next: OrgDoc, file?: CsvFile) => {
+  const open = useCallback((next: OrgDoc, arrival: Arrival = {}) => {
     setOrg(next);
-    setCsv(file ?? null);
+    setArrival(arrival);
+    setRoute({ kind: "org", id: next.id });
     location.hash = orgHash(next.id);
   }, []);
 
-  const live = {
-    goLive: () => {
-      if (!org) return;
-      if (!roomKey.get(org.id)) roomKey.set(org.id, generateKey());
-      liveFlag.set(org.id, true);
-      setLiveTick((t) => t + 1);
-    },
-    stop: () => {
-      if (!org) return;
-      liveFlag.set(org.id, false);
-      setLiveTick((t) => t + 1);
-    },
-    newLink: () => {
-      if (!org) return;
-      roomKey.set(org.id, generateKey());
-      setLiveTick((t) => t + 1);
-    },
+  const reconnect = () => setLiveTick((n) => n + 1);
+  const goLive = (id: string) => {
+    if (!roomKey.get(id)) roomKey.set(id, generateKey());
+    liveFlag.set(id, true);
+    reconnect();
+  };
+  const stopLive = (id: string) => {
+    liveFlag.set(id, false);
+    reconnect();
+  };
+  const newLink = (id: string) => {
+    roomKey.set(id, generateKey());
+    reconnect();
   };
 
   const close = () => (location.hash = "");
@@ -157,16 +147,18 @@ export function App() {
   if (route.kind === "org" && org && org.id === route.id) {
     return (
       <Editor
+        key={org.id}
         org={org}
         author={author}
         onAuthorChange={setAuthor}
         onClose={close}
-        initialCsv={csv}
+        onOpen={open}
+        arrival={arrival}
         session={session}
         isLive={liveFlag.get(org.id)}
-        onGoLive={live.goLive}
-        onStopLive={live.stop}
-        onNewLink={live.newLink}
+        onGoLive={() => goLive(org.id)}
+        onStopLive={() => stopLive(org.id)}
+        onNewLink={() => newLink(org.id)}
       />
     );
   }

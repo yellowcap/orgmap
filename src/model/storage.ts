@@ -45,8 +45,25 @@ export function loadOrg(id: string): Promise<StoredOrg | undefined> {
   return request<StoredOrg | undefined>("readonly", (s) => s.get(id));
 }
 
-export function saveOrg(org: StoredOrg): Promise<IDBValidKey> {
-  return request("readwrite", (s) => s.put(org));
+/**
+ * Replaces the stored copy with what `next` makes of it. Reading and writing
+ * are one transaction, so that no other tab can write in between.
+ */
+export async function updateOrg(id: string, next: (stored: StoredOrg | undefined) => StoredOrg): Promise<void> {
+  const store = (await db()).transaction(STORE, "readwrite").objectStore(STORE);
+  return new Promise((resolve, reject) => {
+    const read: IDBRequest<StoredOrg | undefined> = store.get(id);
+    read.onerror = () => reject(read.error);
+    read.onsuccess = () => {
+      try {
+        const write = store.put(next(read.result));
+        write.onsuccess = () => resolve();
+        write.onerror = () => reject(write.error);
+      } catch (e) {
+        reject(e);
+      }
+    };
+  });
 }
 
 export function deleteOrg(id: string): Promise<undefined> {

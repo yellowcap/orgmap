@@ -1,22 +1,22 @@
 import { useEffect, useState } from "react";
 import { OrgDoc } from "../model/org";
-import type { CsvFile } from "../model/csv";
 import { fromJSON } from "../model/export";
 import { deleteOrg, listOrgs, type OrgSummary } from "../model/storage";
 import { exampleOrg } from "../model/templates";
 import { formatDateTime, getLang, t } from "../i18n";
 import { errorMessage } from "../i18n/model";
+import type { Arrival } from "./Editor";
 import { LanguagePicker } from "./LanguagePicker";
 import { importFile, isCsv, openCsv, persist } from "./io";
 import { pickFile } from "./files";
 import { TextField } from "./fields";
 import { useNameGate } from "./NameGate";
-import { BUREAU8_URL, SOURCE_URL } from "./links";
+import { BUREAU8_URL, orgHash, SOURCE_URL } from "./links";
 
 interface Props {
   author: string;
   onAuthorChange: (name: string) => void;
-  onOpen: (org: OrgDoc, csv?: CsvFile) => void;
+  onOpen: (org: OrgDoc, arrival?: Arrival) => void;
 }
 
 export function Library({ author, onAuthorChange, onOpen }: Props) {
@@ -53,7 +53,7 @@ export function Library({ author, onAuthorChange, onOpen }: Props) {
     try {
       if (isCsv(file)) {
         const { org, csv } = await openCsv(file, who);
-        return onOpen(org, csv);
+        return onOpen(org, { csv });
       }
       const { org } = await importFile(file, who);
       onOpen(org);
@@ -95,7 +95,7 @@ export function Library({ author, onAuthorChange, onOpen }: Props) {
 
       <section className="sheet">
         <h2 className="label">{t("lib.new")}</h2>
-        <form className="new-org" onSubmit={create}>
+        <form onSubmit={create}>
           <label className="field">
             <span className="label">{t("common.name")}</span>
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("lib.orgNamePlaceholder")} />
@@ -123,10 +123,7 @@ export function Library({ author, onAuthorChange, onOpen }: Props) {
           <ul className="org-list">
             {orgs.map((o) => (
               <li key={o.id}>
-                <button
-                  className="link"
-                  onClick={() => (location.hash = `#/org/${encodeURIComponent(o.id)}`)}
-                >
+                <button className="link" onClick={() => (location.hash = orgHash(o.id))}>
                   {o.name || t("common.untitled")}
                 </button>
                 <span className="muted">{formatDateTime(o.updatedAt)}</span>

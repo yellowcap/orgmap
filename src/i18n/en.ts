@@ -321,7 +321,7 @@ export const en = {
   "log.sheetLoaded": "Loaded the Google Sheet",
   "log.addCircle": "Added circle “{name}” to “{parent}”",
   "log.addRole": "Added role “{name}” to “{parent}”",
-  // addCoreRoles and kind: only in logs from versions that had core roles.
+  // addCoreRoles, kind and changeType: only in logs from versions that had core roles.
   "log.addCoreRoles": "Added core roles to “{name}”",
   "log.rename": "Renamed “{from}” to “{to}”",
   "log.notes": "Edited notes of “{name}”",

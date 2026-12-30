@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { TreeID } from "loro-crdt";
-import type { OrgDoc, OrgNode, OrgView } from "../model/org";
+import type { NodeType, OrgDoc, OrgNode, OrgView } from "../model/org";
 import type { PeerMarks } from "./Editor";
 import { t } from "../i18n";
 import { errorMessage } from "../i18n/model";
@@ -28,7 +28,7 @@ export function Outline({ org, view, readOnly, selectedId, peerMarks, onSelect }
   const sel = selectedId ? view.nodes.get(selectedId) : null;
   const target = sel ? (sel.type === "circle" ? sel : view.nodes.get(sel.parentId!)!) : view.root;
 
-  const add = (type: "circle" | "role") => {
+  const add = (type: NodeType) => {
     const name = t(type === "circle" ? "vocab.newCircle" : "vocab.newRole");
     onSelect(org.addNode(target.id, type, name));
   };
@@ -95,7 +95,7 @@ export function Outline({ org, view, readOnly, selectedId, peerMarks, onSelect }
           ) : (
             <span className="caret" />
           )}
-          <span className={`glyph ${isCircle ? "g-circle" : "g-role"}`} aria-hidden="true" />
+          <span className={`glyph ${isCircle ? "g-circle" : ""}`} aria-hidden="true" />
           <span className={`name ${isCircle ? "upper" : ""}`}>{n.name || t("common.untitled")}</span>
           {peerMarks.get(n.id)?.map((p, i) => (
             <span key={i} className="peer-tag" style={{ background: p.colour }} title={t("peer.here", { name: p.name })}>

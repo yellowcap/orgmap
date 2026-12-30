@@ -1,12 +1,13 @@
 // Links the map to a Google Sheet, and explains how to bring the map into it.
 // Orgmap cannot write to the sheet; people import the CSV there themselves.
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { fetchSheet, parseSheetLink } from "../model/sheet";
 import type { CsvFile } from "../model/csv";
 import { OrgError, type OrgDoc } from "../model/org";
 import { formatDateTime, t } from "../i18n";
 import { errorMessage } from "../i18n/model";
+import { Dialog } from "./Dialog";
 
 interface Props {
   org: OrgDoc;
@@ -18,18 +19,12 @@ interface Props {
 }
 
 export function SheetDialog({ org, onExport, onRefresh, onLinked, onClose }: Props) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const link = parseSheetLink(org.sheetUrl);
   const loaded = org.lastSheetLoad();
-
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
 
   const connect = async () => {
     setError("");
@@ -38,7 +33,7 @@ export function SheetDialog({ org, onExport, onRefresh, onLinked, onClose }: Pro
       const wanted = parseSheetLink(text);
       if (!wanted) throw new OrgError("sheetLink");
       const file = await fetchSheet(wanted, org.id, t("sheet.name"));
-      if (!ref.current) return; // closed meanwhile
+      if (!form.current) return; // closed meanwhile
       org.setSheetUrl(wanted.url);
       onLinked(file);
     } catch (e) {
@@ -59,16 +54,7 @@ export function SheetDialog({ org, onExport, onRefresh, onLinked, onClose }: Pro
   );
 
   return (
-    <dialog
-      ref={ref}
-      className="csv-dialog sheet-dialog"
-      aria-labelledby="sheet-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-    >
-      <h2 id="sheet-title">{t(link ? "sheet.name" : "sheet.linkTitle")}</h2>
+    <Dialog className="csv-dialog sheet-dialog" title={t(link ? "sheet.name" : "sheet.linkTitle")} onCancel={onClose}>
       <div className="csv-body">
         {link ? (
           <>
@@ -92,6 +78,7 @@ export function SheetDialog({ org, onExport, onRefresh, onLinked, onClose }: Pro
               <li>
                 <label htmlFor="sheet-link">{t("sheet.paste")}</label>
                 <form
+                  ref={form}
                   className="assign"
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -128,6 +115,6 @@ export function SheetDialog({ org, onExport, onRefresh, onLinked, onClose }: Pro
         )}
         <button onClick={onClose}>{t("sheet.close")}</button>
       </div>
-    </dialog>
+    </Dialog>
   );
 }

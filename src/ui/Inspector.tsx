@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import type { TreeID } from "loro-crdt";
-import type { ListField, NodeType, OrgDoc, OrgNode, OrgView } from "../model/org";
-import { t, type MessageKey } from "../i18n";
+import { pathTo, type NodeType, type OrgDoc, type OrgNode, type OrgView } from "../model/org";
+import { t } from "../i18n";
 import { errorMessage } from "../i18n/model";
-import { ListEditor, TextField } from "./fields";
+import { AddField, ListEditor, TextField } from "./fields";
 import { circleTotal, PercentField } from "./Allocation";
 import { Notes } from "./Notes";
 
@@ -23,6 +23,7 @@ export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson, o
   const [error, setError] = useState("");
   const isCircle = node.type === "circle";
   const isRoot = node.parentId === null;
+  const allocated = isCircle && circleTotal(node);
   const parent = node.parentId ? view.nodes.get(node.parentId) : null;
 
   const attempt = (fn: () => void) => {
@@ -34,37 +35,16 @@ export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson, o
     }
   };
 
-  const list = (field: ListField, placeholder: string) => (
-    <ListEditor
-      label={t(`vocab.${field}` as MessageKey)}
-      items={node[field]}
-      placeholder={placeholder}
-      onAdd={(t) => org.addListItem(node.id, field, t)}
-      onUpdate={(i, t) => org.updateListItem(node.id, field, i, t)}
-      onRemove={(i) => org.removeListItem(node.id, field, i)}
-      onMove={(a, b) => org.moveListItem(node.id, field, a, b)}
-    />
-  );
-
   // Possible destinations for "Move to": any circle that is not this node or inside it.
-  const destinations = [...view.nodes.values()].filter((n) => {
-    if (n.type !== "circle" || n.id === node.parentId) return false;
-    for (let c: OrgNode | undefined = n; c; c = c.parentId ? view.nodes.get(c.parentId) : undefined) {
-      if (c.id === node.id) return false;
-    }
-    return true;
-  });
+  const destinations = [...view.nodes.values()].filter((n) => n.type === "circle" && n.id !== node.parentId && !pathTo(view, n).includes(node));
 
-  const assigned = new Set(node.fillers.map((f) => f.personId));
-  const unassigned = view.people.filter((p) => !assigned.has(p.id));
-  const connected = new Set(node.partners.map((c) => c.partnerId));
   const partnerName = new Map(view.partners.map((p) => [p.id, p.name]));
   const personName = new Map(view.people.map((p) => [p.id, p.name]));
 
   return (
     <fieldset className="inspector" disabled={readOnly}>
       <div className="crumbs">
-        {path(view, node).map((n, i, all) => (
+        {pathTo(view, node).map((n, i, all) => (
           <span key={n.id}>
             {i < all.length - 1 ? (
               <button className="link" onClick={() => onSelect(n.id)}>
@@ -120,12 +100,20 @@ export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson, o
         />
       </label>
 
-      {list("accountabilities", t("inspector.accPlaceholder"))}
+      <ListEditor
+        label={t("vocab.accountabilities")}
+        items={node.accountabilities}
+        placeholder={t("inspector.accPlaceholder")}
+        onAdd={(text) => org.addListItem(node.id, text)}
+        onUpdate={(i, text) => org.updateListItem(node.id, i, text)}
+        onRemove={(i) => org.removeListItem(node.id, i)}
+        onMove={(from, to) => org.moveListItem(node.id, from, to)}
+      />
 
-      {isCircle && circleTotal(node) && (
+      {allocated && (
         <div className="field">
           <span className="label">{t("alloc.title")}</span>
-          {circleTotal(node)}
+          {allocated}
         </div>
       )}
 
@@ -156,10 +144,9 @@ export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson, o
             ))}
           </ul>
           <Picker
-            id="people-options"
             placeholder={t("inspector.assignPlaceholder")}
             action={t("inspector.assign")}
-            options={unassigned}
+            options={view.people.filter((p) => !node.fillers.some((f) => f.personId === p.id))}
             onPick={(id) => org.assign(node.id, id)}
             onCreate={(name) =>
               org.batch({ key: "personAddAssign", values: { person: name, name: node.name } }, () => org.assign(node.id, org.addPerson(name)))
@@ -190,10 +177,9 @@ export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson, o
             ))}
           </ul>
           <Picker
-            id="partner-options"
             placeholder={t("inspector.connectPlaceholder")}
             action={t("inspector.connect")}
-            options={view.partners.filter((p) => !connected.has(p.id))}
+            options={view.partners.filter((p) => !node.partners.some((c) => c.partnerId === p.id))}
             onPick={(id) => org.connectPartner(node.id, id)}
             onCreate={(name) =>
               org.batch({ key: "partnerAddConnect", values: { partner: name, name: node.name } }, () => org.connectPartner(node.id, org.addPartner(name)))
@@ -233,59 +219,20 @@ export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson, o
   );
 }
 
-/** Picks one of `options` by name, or creates a new one. */
-function Picker({
-  id,
-  placeholder,
-  action,
-  options,
-  onPick,
-  onCreate,
-}: {
-  id: string;
+interface PickerProps {
   placeholder: string;
   action: string;
   options: { id: string; name: string }[];
   onPick: (id: string) => void;
   onCreate: (name: string) => void;
-}) {
-  const [draft, setDraft] = useState("");
-  const submit = () => {
-    const name = draft.trim();
-    if (!name) return;
-    const match = options.find((p) => p.name.toLowerCase() === name.toLowerCase());
-    if (match) onPick(match.id);
-    else onCreate(name);
-    setDraft("");
-  };
-  return (
-    <div className="assign">
-      <input
-        list={id}
-        value={draft}
-        placeholder={placeholder}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            submit();
-          }
-        }}
-      />
-      <datalist id={id}>
-        {options.map((p) => (
-          <option key={p.id} value={p.name} />
-        ))}
-      </datalist>
-      <button onClick={submit} disabled={!draft.trim()}>
-        {action}
-      </button>
-    </div>
-  );
 }
 
-function path(view: OrgView, node: OrgNode): OrgNode[] {
-  const out: OrgNode[] = [];
-  for (let n: OrgNode | undefined = node; n; n = n.parentId ? view.nodes.get(n.parentId) : undefined) out.unshift(n);
-  return out;
+/** Picks one of `options` by name, or creates a new one. */
+function Picker({ placeholder, action, options, onPick, onCreate }: PickerProps) {
+  const add = (name: string) => {
+    const match = options.find((o) => o.name.toLowerCase() === name.toLowerCase());
+    if (match) onPick(match.id);
+    else onCreate(name);
+  };
+  return <AddField placeholder={placeholder} action={action} options={options.map((o) => o.name)} onAdd={add} />;
 }

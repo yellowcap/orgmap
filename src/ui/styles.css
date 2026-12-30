@@ -289,7 +289,6 @@ select {
   margin: 0 0 20px;
 }
 
-
 .org-list {
   list-style: none;
   margin: 0;
@@ -345,20 +344,15 @@ select {
   flex-wrap: wrap;
 }
 
-.inline {
+.author {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.inline select,
-.inline input {
-  width: auto;
-  min-width: 0;
-}
-
-.inline.author input {
+.author input {
   width: 120px;
+  min-width: 0;
 }
 
 .menu {
@@ -638,9 +632,6 @@ select {
     flex-direction: column;
     flex: none;
   }
-  .tabs {
-    position: static;
-  }
   .plan-pane {
     height: 70vh;
     order: -1;
@@ -803,7 +794,6 @@ select {
 
 .index-entry .muted {
   font-size: 12px;
-  color: var(--grey);
 }
 
 .index-entry:hover:not(:disabled) {
@@ -1055,18 +1045,13 @@ select {
   flex: 1 1 auto;
   border: 0;
   border-right: 1px solid var(--hair);
-  padding: 10px 4px;
+  padding: 10px 2px;
   font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.side-pane .tabs button {
-  padding: 10px 2px;
-  letter-spacing: 0.04em;
 }
 
 .tabs button:last-child {
@@ -1149,11 +1134,6 @@ select {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-
-.list-editor li::marker {
-  color: var(--grey);
-  font-size: 12px;
 }
 
 .list-editor li input {
@@ -1414,7 +1394,6 @@ select {
 
 .person-entry .muted {
   width: 100%;
-  color: var(--grey);
 }
 
 .profile dd {
@@ -1565,15 +1544,18 @@ select {
   max-width: calc(100% - 32px);
 }
 
-/* ---- checking an edited CSV file ---------------------------------------- */
+/* ---- dialogs: edited CSV files, the linked sheet, asking for a name ------ */
+
+dialog {
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
 
 .csv-dialog {
   width: min(560px, calc(100vw - 32px));
   max-height: calc(100dvh - 64px);
   padding: 20px;
-  border: 1px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
 }
 
 .csv-dialog[open] {
@@ -1682,14 +1664,9 @@ select {
   }
 }
 
-/* ---- asking for a name ------------------------------------------------- */
-
 .name-dialog {
   width: min(420px, calc(100% - 32px));
   padding: 24px;
-  border: 1px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
 }
 
 .name-dialog::backdrop {

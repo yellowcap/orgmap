@@ -3,7 +3,7 @@
 // The protocol is small because the CRDT does the hard work:
 // - when a peer connects, both sides send `hello` with their org id and version;
 // - each side answers a `hello` with the updates the other is missing;
-// - every local change is broadcast as an `update`;
+// - every local change and merged file is broadcast as an `update`;
 // - `presence` carries display name, colour and current selection (never stored).
 // Updates can arrive in any order or twice; Loro handles both.
 
@@ -45,30 +45,29 @@ export interface Peer {
   synced: boolean;
 }
 
-export type SessionStatus = "waiting" | "connected" | "closed";
-
 // Muted ink colours that read well on white next to the terracotta accent.
 const PEER_COLOURS = ["#2f6690", "#5a7d2a", "#7b4f9d", "#a07a00", "#1f7a74", "#9c3d54", "#5c5c5c"];
 
-export function peerColour(peerId: string): string {
+function peerColour(peerId: string): string {
   let h = 0;
   for (const c of peerId) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return PEER_COLOURS[h % PEER_COLOURS.length];
 }
 
+const newPeer = (id: string): Peer => ({ id, name: "", colour: peerColour(id), selectedId: null, synced: false });
+
 /** Problems shown to the user; translated by the UI. */
 export type SessionError = "otherOrg" | null;
 
 export class SyncSession {
-  readonly org: OrgDoc;
+  private org: OrgDoc;
   private transport: Transport;
   private me: Presence;
   private peers = new Map<string, Peer>();
   private rejected = new Set<string>();
   private listeners = new Set<() => void>();
   private stopLocal: () => void;
-  private snapshot: { status: SessionStatus; peers: Peer[]; error: SessionError } = { status: "waiting", peers: [], error: null };
-  private status: SessionStatus = "waiting";
+  private snapshot: { peers: Peer[]; error: SessionError } = { peers: [], error: null };
   private error: SessionError = null;
 
   constructor(org: OrgDoc, transport: Transport, name: string) {
@@ -77,7 +76,7 @@ export class SyncSession {
     this.me = { name, selectedId: null };
 
     transport.onPeerJoin((id) => {
-      this.peers.set(id, { id, name: "", colour: peerColour(id), selectedId: null, synced: false });
+      this.peers.set(id, newPeer(id));
       transport.hello.send(this.hello(), id);
       transport.presence.send(this.me, id);
       this.emit();
@@ -111,12 +110,12 @@ export class SyncSession {
     });
 
     transport.presence.on((p, from) => {
-      const peer = this.peers.get(from) ?? { id: from, name: "", colour: peerColour(from), selectedId: null, synced: false };
+      const peer = this.peers.get(from) ?? newPeer(from);
       this.peers.set(from, { ...peer, name: p.name, selectedId: p.selectedId });
       this.emit();
     });
 
-    this.stopLocal = org.onLocalUpdate((bytes) => transport.update.send(bytes));
+    this.stopLocal = org.onOutgoing((bytes) => transport.update.send(bytes));
   }
 
   get state() {
@@ -144,7 +143,6 @@ export class SyncSession {
     this.stopLocal();
     this.transport.leave();
     this.peers.clear();
-    this.status = "closed";
     this.emit();
   }
 
@@ -153,8 +151,7 @@ export class SyncSession {
   }
 
   private emit() {
-    if (this.status !== "closed") this.status = this.peers.size > 0 ? "connected" : "waiting";
-    this.snapshot = { status: this.status, peers: [...this.peers.values()], error: this.error };
+    this.snapshot = { peers: [...this.peers.values()], error: this.error };
     this.listeners.forEach((l) => l());
   }
 }

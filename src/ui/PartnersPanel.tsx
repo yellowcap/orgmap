@@ -1,11 +1,10 @@
 // Partners outside the organisation: the list, and one partner with the roles
 // that work with them.
 
-import { useState } from "react";
 import type { TreeID } from "loro-crdt";
 import type { OrgDoc, OrgNode, OrgView, Partner } from "../model/org";
 import { t, tp } from "../i18n";
-import { TextField } from "./fields";
+import { AddField, TextField } from "./fields";
 
 interface ListProps {
   org: OrgDoc;
@@ -14,7 +13,7 @@ interface ListProps {
   onOpen: (id: string) => void;
 }
 
-export function rolesOf(view: OrgView, partnerId: string): { node: OrgNode; note: string }[] {
+function rolesOf(view: OrgView, partnerId: string): { node: OrgNode; note: string }[] {
   return [...view.nodes.values()].flatMap((node) => {
     const c = node.partners.find((x) => x.partnerId === partnerId);
     return c ? [{ node, note: c.note }] : [];
@@ -27,12 +26,6 @@ export function connectionCount(view: OrgView, partnerId: string): string {
 }
 
 export function PartnersPanel({ org, view, readOnly, onOpen }: ListProps) {
-  const [draft, setDraft] = useState("");
-  const add = () => {
-    const name = draft.trim();
-    if (name) org.addPartner(name);
-    setDraft("");
-  };
   return (
     <div className="people">
       <p className="muted hint">{t("partners.hint")}</p>
@@ -46,25 +39,7 @@ export function PartnersPanel({ org, view, readOnly, onOpen }: ListProps) {
           </li>
         ))}
       </ul>
-      {!readOnly && (
-        <div className="assign">
-          <input
-            value={draft}
-            placeholder={t("partners.addPlaceholder")}
-            aria-label={t("partners.addPlaceholder")}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                add();
-              }
-            }}
-          />
-          <button onClick={add} disabled={!draft.trim()}>
-            {t("common.add")}
-          </button>
-        </div>
-      )}
+      {!readOnly && <AddField placeholder={t("partners.addPlaceholder")} onAdd={(name) => org.addPartner(name)} />}
     </div>
   );
 }

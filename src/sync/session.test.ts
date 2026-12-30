@@ -75,7 +75,7 @@ describe("SyncSession", () => {
     coach.addNode(coach.view().root!.id, "role", "Finance");
     const guest = OrgDoc.blank("Guest");
 
-    const a = new SyncSession(coach, hub.join("a"), "Coach");
+    new SyncSession(coach, hub.join("a"), "Coach");
     const b = new SyncSession(guest, hub.join("b"), "Guest");
     hub.flush();
 
@@ -83,7 +83,6 @@ describe("SyncSession", () => {
     expect(guest.id).toBe(coach.id);
     expect(names(guest)).toEqual(["Acme", "Finance"]);
     expect(b.state.peers.map((p) => p.name)).toEqual(["Coach"]);
-    expect(a.state.status).toBe("connected");
 
     guest.addNode(guest.view().root!.id, "circle", "Ops");
     coach.addPerson("Bob");
@@ -126,6 +125,22 @@ describe("SyncSession", () => {
     expect(names(a)).toEqual(["Acme", "Operations", "Shipping"]);
   });
 
+  it("passes on what a merged file adds, and later edits that build on it", () => {
+    const hub = new Hub();
+    const a = OrgDoc.create({ name: "Acme", author: "A" });
+    const b = OrgDoc.fromBytes(a.exportBytes(), "B");
+    const file = OrgDoc.fromBytes(a.exportBytes(), "C");
+    file.addNode(file.view().root!.id, "role", "From the file");
+    new SyncSession(a, hub.join("a"), "A");
+    new SyncSession(b, hub.join("b"), "B");
+    hub.flush();
+    a.merge(file.exportBytes());
+    a.addPerson("Bob");
+    hub.flush();
+    expect(names(b)).toEqual(["Acme", "From the file"]);
+    expect(b.view().people.map((p) => p.name)).toEqual(["Bob"]);
+  });
+
   it("ignores a peer that has a different organisation", () => {
     const hub = new Hub();
     const a = OrgDoc.create({ name: "A", author: "A" });
@@ -152,6 +167,5 @@ describe("SyncSession", () => {
     sb.leave();
     hub.flush();
     expect(sa.state.peers).toEqual([]);
-    expect(sa.state.status).toBe("waiting");
   });
 });

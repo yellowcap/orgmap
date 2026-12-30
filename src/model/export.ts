@@ -6,7 +6,7 @@ import type { TreeID } from "loro-crdt";
 import { OrgDoc, OrgError, type OrgNode, type OrgView } from "./org";
 import { t } from "../i18n";
 
-export const JSON_FORMAT = "orgmap/v1";
+const JSON_FORMAT = "orgmap/v1";
 
 export interface ExportedRole {
   name: string;
@@ -95,20 +95,20 @@ export function fromJSON(data: ExportedOrg, author: string): OrgDoc {
   const org = OrgDoc.create({ name: data.structure.name, author });
   const root = org.view().root!;
   org.batch({ key: "imported", values: { name: data.structure.name } }, () => {
-    const people = new Map<string, string>();
-    const personId = (name: string) => {
-      if (!people.has(name)) people.set(name, org.addPerson(name));
-      return people.get(name)!;
+    // Adds each name once, the first time it is used.
+    const idOf = (add: (name: string) => string) => {
+      const ids = new Map<string, string>();
+      return (name: string) => {
+        if (!ids.has(name)) ids.set(name, add(name));
+        return ids.get(name)!;
+      };
     };
+    const personId = idOf((name) => org.addPerson(name));
+    const partnerId = idOf((name) => org.addPartner(name));
     data.people?.forEach((p) => {
       const id = personId(p.name);
       if (p.workload !== undefined) org.setWorkload(id, p.workload);
     });
-    const partners = new Map<string, string>();
-    const partnerId = (name: string) => {
-      if (!partners.has(name)) partners.set(name, org.addPartner(name));
-      return partners.get(name)!;
-    };
     data.partners?.forEach((p) => {
       const id = partnerId(p.name);
       if (p.about) org.setPartnerField(id, "about", p.about);
@@ -117,7 +117,7 @@ export function fromJSON(data: ExportedOrg, author: string): OrgDoc {
     const fill = (id: TreeID, r: ExportedRole) => {
       if (r.purpose) org.setPurpose(id, r.purpose);
       if (r.notes) org.setNotes(id, r.notes);
-      r.accountabilities?.forEach((text) => org.addListItem(id, "accountabilities", text));
+      r.accountabilities?.forEach((text) => org.addListItem(id, text));
       r.people?.forEach((p) => {
         org.assign(id, personId(p.name), p.focus ?? "");
         org.setPercent(id, personId(p.name), p.percent);

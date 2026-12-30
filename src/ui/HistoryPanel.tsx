@@ -43,7 +43,7 @@ export function HistoryPanel({ org, live, preview, onPreview }: Props) {
                 <li key={e.key} className={on ? "on" : ""}>
                   <button className="entry" onClick={() => onPreview(latest ? null : e)}>
                     <span className="time">{formatTime(e.time)}</span>
-                    <span className="msg">{formatLog(e.message)}</span>
+                    <span>{formatLog(e.message)}</span>
                     <span className="who">
                       {e.author || t("history.unknown")}
                       {latest ? ` · ${t("history.current")}` : ""}

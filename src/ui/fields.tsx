@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { t } from "../i18n";
 
 interface TextFieldProps {
@@ -115,6 +115,54 @@ export function ListEditor({ label, items, placeholder, onAdd, onUpdate, onRemov
           }
         }}
       />
+    </div>
+  );
+}
+
+interface AddFieldProps {
+  placeholder: string;
+  /** Text of the button; "Add" unless given. */
+  action?: string;
+  /** Suggested while typing. */
+  options?: string[];
+  onAdd: (text: string) => void;
+}
+
+/** A text field with a button to add what was typed. */
+export function AddField({ placeholder, action = t("common.add"), options, onAdd }: AddFieldProps) {
+  const [draft, setDraft] = useState("");
+  const listId = useId();
+  const add = () => {
+    const text = draft.trim();
+    if (!text) return;
+    onAdd(text);
+    setDraft("");
+  };
+  return (
+    <div className="assign">
+      <input
+        list={options && listId}
+        value={draft}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            add();
+          }
+        }}
+      />
+      {options && (
+        <datalist id={listId}>
+          {options.map((text, i) => (
+            <option key={i} value={text} />
+          ))}
+        </datalist>
+      )}
+      <button onClick={add} disabled={!draft.trim()}>
+        {action}
+      </button>
     </div>
   );
 }

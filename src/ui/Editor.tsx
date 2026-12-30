@@ -8,7 +8,6 @@ import { previewSheet, toCSV, type CsvFile } from "../model/csv";
 import { fileBaseName, toJSON } from "../model/export";
 import { fetchSheet, parseSheetLink } from "../model/sheet";
 import { download, pickFile } from "./files";
-import { useOrgView } from "./hooks";
 import { CsvDialog } from "./CsvDialog";
 import { SheetDialog } from "./SheetDialog";
 import { autosave, importFile, isCsv, readCsvFile } from "./io";
@@ -27,7 +26,7 @@ import { OrgOverview, TitleBlock } from "./TitleBlock";
 import { TopbarMenu } from "./TopbarMenu";
 import { LivePanel } from "./LivePanel";
 import { editCapture, useNameGate } from "./NameGate";
-import { useSessionState, useStoredFlag } from "./hooks";
+import { useOrgView, useSessionState, useStoredFlag } from "./hooks";
 import type { SyncSession } from "../sync/session";
 
 /** Who else has a node selected, for markers on the plan and in the outline. */
@@ -38,6 +37,13 @@ export interface Focus {
   id: TreeID | null;
 }
 
+/** What the editor starts with when an organisation was opened from a file. */
+export interface Arrival {
+  /** An edited CSV file, to be applied. */
+  csv?: CsvFile;
+  notice?: string;
+}
+
 type Tab = "details" | "people" | "partners" | "log";
 
 interface Props {
@@ -45,8 +51,8 @@ interface Props {
   author: string;
   onAuthorChange: (name: string) => void;
   onClose: () => void;
-  /** An edited CSV file opened from the library, to be applied to this organisation. */
-  initialCsv?: CsvFile | null;
+  onOpen: (org: OrgDoc, arrival: Arrival) => void;
+  arrival: Arrival;
   session: SyncSession | null;
   isLive: boolean;
   onGoLive: () => void;
@@ -54,7 +60,7 @@ interface Props {
   onNewLink: () => void;
 }
 
-export function Editor({ org, author, onAuthorChange, onClose, initialCsv, session, isLive, onGoLive, onStopLive, onNewLink }: Props) {
+export function Editor({ org, author, onAuthorChange, onClose, onOpen, arrival, session, isLive, onGoLive, onStopLive, onNewLink }: Props) {
   const live = useOrgView(org);
   const sessionState = useSessionState(session);
   const [selectedId, setSelectedId] = useState<TreeID | null>(null);
@@ -67,7 +73,7 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [preview, setPreview] = useState<HistoryEntry | null>(null);
   const [notice, setNotice] = useState("");
-  const [csv, setCsv] = useState<CsvFile | null>(initialCsv ?? null);
+  const [csv, setCsv] = useState<CsvFile | null>(arrival.csv ?? null);
   // What the linked Google Sheet holds, to be loaded into the map.
   const [sheet, setSheet] = useState<CsvFile | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -116,15 +122,11 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (el.closest("input, textarea, select") || readOnly) return;
-      const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        if (e.shiftKey) org.canRedo && gateRef.current.ask(() => org.redo());
-        else org.canUndo && gateRef.current.ask(() => org.undo());
-      } else if (mod && e.key.toLowerCase() === "y") {
-        e.preventDefault();
-        org.canRedo && gateRef.current.ask(() => org.redo());
-      }
+      const key = e.key.toLowerCase();
+      if (!(e.metaKey || e.ctrlKey) || (key !== "z" && key !== "y")) return;
+      e.preventDefault();
+      const redo = key === "y" || e.shiftKey;
+      if (redo ? org.canRedo : org.canUndo) gateRef.current.ask(() => (redo ? org.redo() : org.undo()));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -136,6 +138,10 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
     clearTimeout(noticeTimer.current);
     noticeTimer.current = window.setTimeout(() => setNotice(""), ms);
   };
+  useEffect(() => {
+    if (arrival.notice) flash(arrival.notice);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const select = (id: TreeID | null) => {
     setSelectedId(id);
@@ -172,11 +178,15 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
     showSidePane();
   };
 
+  const exportCsv = (of: OrgView, version: string, delimiter?: string) =>
+    // Excel recognises UTF-8 by the byte order mark.
+    download(`${fileBaseName(of)}.csv`, "\ufeff" + toCSV(of, version, delimiter), "text/csv");
+
   const exportAs = (kind: "orgmap" | "json" | "csv" | "svg") => {
     const base = fileBaseName(view);
     if (kind === "orgmap") download(`${base}.orgmap`, org.exportBytes() as BlobPart, "application/octet-stream");
     if (kind === "json") download(`${base}.json`, JSON.stringify(toJSON(view), null, 2), "application/json");
-    if (kind === "csv") download(`${base}.csv`, "﻿" + toCSV(view, org.versionTag(preview?.frontiers)), "text/csv");
+    if (kind === "csv") exportCsv(view, org.versionTag(preview?.frontiers));
     if (kind === "svg" && svgRef.current) {
       download(`${base}-plan.svg`, new XMLSerializer().serializeToString(svgRef.current), "image/svg+xml");
     }
@@ -225,8 +235,7 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
         org.merge(result.exportBytes());
         flash(t("editor.merged", { file: file.name }));
       } else {
-        flash(t(merged ? "editor.mergedOther" : "editor.openedNew", { file: file.name }));
-        location.hash = `#/org/${encodeURIComponent(result.id)}`;
+        onOpen(result, { notice: t(merged ? "editor.mergedOther" : "editor.openedNew", { file: file.name }) });
       }
     } catch (err) {
       flash(t("lib.openError", { file: file.name, error: errorMessage(err) }));
@@ -332,7 +341,7 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
                   onStopLive={onStopLive}
                   onNewLink={onNewLink}
                 />
-                <label className="inline author">
+                <label className="author">
                   <span className="label">{t("editor.you")}</span>
                   <TextField value={author} placeholder={t("editor.yourName")} onCommit={onAuthorChange} aria-label={t("editor.yourName")} />
                 </label>
@@ -425,7 +434,7 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
             {(["details", "people", "partners"] as const).map((id) => (
               <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
                 {t(`tab.${id}`)}
-                {(id === "people" || id === "partners") && <span className="tab-count"> ({view[id].length})</span>}
+                {id !== "details" && <span className="tab-count"> ({view[id].length})</span>}
               </button>
             ))}
             {/* Rarely needed, so only an icon. */}
@@ -494,7 +503,7 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
       {sheetOpen && (
         <SheetDialog
           org={org}
-          onExport={() => download(`${fileBaseName(live)}.csv`, "\ufeff" + toCSV(live, org.versionTag(), ","), "text/csv")}
+          onExport={() => exportCsv(live, org.versionTag(), ",")}
           onRefresh={refreshSheet}
           onLinked={offerSheet}
           onClose={() => setSheetOpen(false)}

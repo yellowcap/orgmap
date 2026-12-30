@@ -130,6 +130,7 @@ src/model/   data layer, no UI
   sheet.ts     links to Google Sheets, reading them
   storage.ts   IndexedDB persistence
   templates.ts example organisation
+src/settings.ts  choices kept in this browser only (localStorage)
 src/i18n/    translations (en, de, fr, it), language detection
 src/sync/    live sessions
   session.ts   sync protocol over any transport (hello, updates, presence)

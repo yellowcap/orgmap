@@ -34,7 +34,7 @@ describe("i18n", () => {
     const org = OrgDoc.create({ name: "Acme", author: "Ada" });
     const root = org.view().root!.id;
     const id = org.addNode(root, "role", "Finance");
-    org.addListItem(id, "accountabilities", "Paying invoices");
+    org.addListItem(id, "Paying invoices");
     org.undo();
     const [undo, item] = org.history();
     setLang("de", false);

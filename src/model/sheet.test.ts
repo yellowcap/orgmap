@@ -23,7 +23,7 @@ function sample() {
   org.setWorkload(bea, 60);
   org.connectPartner(finance, bank, "Loan");
   org.setPartnerField(bank, "contact", "Dee");
-  org.addListItem(finance, "accountabilities", "Paying invoices");
+  org.addListItem(finance, "Paying invoices");
   org.setNotes(finance, "- Keys");
   org.setSheetUrl(URL_A);
   return { org, root, finance, ops, support, bea, bank };
@@ -72,7 +72,7 @@ describe("Loading a linked sheet", () => {
     org.move(finance, ops);
     org.setPurpose(root, "New");
     org.setNotes(finance, "");
-    org.updateListItem(finance, "accountabilities", 0, "Other");
+    org.updateListItem(finance, 0, "Other");
     org.setPercent(finance, bea, 90);
     org.setConnectionNote(finance, bank, "Mortgage");
     org.remove(support);

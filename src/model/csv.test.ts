@@ -17,8 +17,8 @@ function sample() {
   const salesSupport = org.addNode(sales, "role", "Support");
   const bea = org.addPerson("Bea");
   const cy = org.addPerson("Cy");
-  org.addListItem(finance, "accountabilities", "Paying invoices");
-  org.addListItem(finance, "accountabilities", "Budget; yearly");
+  org.addListItem(finance, "Paying invoices");
+  org.addListItem(finance, "Budget; yearly");
   org.setNotes(finance, '- **IBAN** in the "safe"\n- Keys, spare');
   org.assign(finance, bea, "Mondays (am)");
   org.setPercent(finance, bea, 40);
@@ -139,8 +139,8 @@ describe("Editing the CSV", () => {
     org.setPurpose(sales, "Sell");
     org.addNode(root, "role", "Legal");
     org.unassign(finance, cy);
-    org.removeListItem(finance, "accountabilities", 0);
-    org.addListItem(finance, "accountabilities", "Payroll");
+    org.removeListItem(finance, 0);
+    org.addListItem(finance, "Payroll");
     applyCSV(org, file, true);
     const v = org.view();
     expect(v.nodes.get(sales)!.purpose).toBe("Sell");
