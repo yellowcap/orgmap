@@ -35,6 +35,12 @@ export const HistoryIcon = () => (
   </Icon>
 );
 
+export const MenuIcon = () => (
+  <Icon>
+    <path d="M2 4h12M2 8h12M2 12h12" />
+  </Icon>
+);
+
 export const SaveIcon = () => (
   <Icon>
     <path d="M2.5 2.5h9l2 2v9h-11zM5 2.5v4h5.5v-4M4.5 13.5v-4.5h7v4.5" />

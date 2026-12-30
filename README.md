@@ -23,6 +23,7 @@ for goals, roadmap and architecture.
 - Plan view: zoomable circle packing styled as an architectural drawing, with
   legend; drag to pan, scroll or use the buttons to zoom; outline with drag-and-drop;
   side panels collapse to give the plan more room
+- On phones, the top bar keeps search, undo and redo; the rest is behind a menu button
 - Change log (the clock icon beside the details tabs): every edit with author and time; undo/redo, preview any earlier
   version, restore it
 - Stored locally in the browser (IndexedDB), works offline

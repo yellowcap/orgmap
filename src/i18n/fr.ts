@@ -43,6 +43,7 @@ export const fr: Messages = {
   "lib.visit": "Découvrir bureau8",
   "lib.source": "Code source sur GitHub",
 
+  "editor.menu": "Menu",
   "editor.back": "Retour à la liste",
   "editor.undo": "Annuler",
   "editor.redo": "Rétablir",

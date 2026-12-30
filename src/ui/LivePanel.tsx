@@ -46,8 +46,9 @@ export function LivePanel({ orgId, author, session, isLive, onGoLive, onStopLive
     <details className="menu live">
       <summary className="icon-button" title={summary} aria-label={summary}>
         <ShareIcon />
+        <span className="item-label">{summary}</span>
         {isLive && <span className={`pulse ${others ? "ok" : ""}`} aria-hidden="true" />}
-        {others > 0 && <span aria-hidden="true">{others + 1}</span>}
+        {others > 0 && <span className="live-count" aria-hidden="true">{others + 1}</span>}
       </summary>
       <div className="menu-body live-body">
         {!isLive ? (

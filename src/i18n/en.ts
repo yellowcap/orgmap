@@ -45,6 +45,7 @@ export const en = {
   "lib.visit": "Visit bureau8",
   "lib.source": "Source code on GitHub",
 
+  "editor.menu": "Menu",
   "editor.back": "Back to library",
   "editor.undo": "Undo",
   "editor.redo": "Redo",

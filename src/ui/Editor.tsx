@@ -24,6 +24,7 @@ import { PartnerPage, PartnersPanel } from "./PartnersPanel";
 import { Profile } from "./Profile";
 import { HistoryPanel } from "./HistoryPanel";
 import { OrgOverview, TitleBlock } from "./TitleBlock";
+import { TopbarMenu } from "./TopbarMenu";
 import { LivePanel } from "./LivePanel";
 import { editCapture, useNameGate } from "./NameGate";
 import { useSessionState, useStoredFlag } from "./hooks";
@@ -278,54 +279,72 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
           >
             <RedoIcon />
           </button>
-          {sheetLink && (
-            <button
-              className="icon-button"
-              aria-label={t("sheet.refresh")}
-              aria-busy={refreshing}
-              disabled={readOnly || refreshing}
-              onClick={refreshSheet}
-              title={t("sheet.refresh")}
-            >
-              <RefreshIcon />
-            </button>
-          )}
-          <details className="menu">
-            <summary className="icon-button" title={t("file.menu")} aria-label={t("file.menu")}>
-              <SaveIcon />
-            </summary>
-            <div className="menu-body" onClick={(e) => (e.currentTarget.parentElement as HTMLDetailsElement).removeAttribute("open")}>
-              <span className="label">{t("file.takeHome")}</span>
-              <button onClick={() => exportAs("orgmap")}>{t("file.saveOrgmap")}</button>
-              <span className="label">{t("file.handOver")}</span>
-              <button onClick={() => exportAs("json")}>{t("file.json")}</button>
-              <button onClick={() => exportAs("csv")}>{t("file.csv")}</button>
-              <button onClick={() => exportAs("svg")}>{t("file.svg")}</button>
-              <button onClick={() => window.print()}>{t("file.print")}</button>
-              <span className="label">{t("file.bringIn")}</span>
-              <button onClick={() => importMerge()}>{t("file.openMerge")}</button>
-              <button onClick={() => importMerge(".csv,.tsv,.txt")}>{t("file.applyCsv")}</button>
-              <button onClick={() => setSheetOpen(true)}>{t(sheetLink ? "sheet.manage" : "sheet.menu")}</button>
-            </div>
-          </details>
-          <LivePanel
-            orgId={org.id}
-            author={author}
-            session={session}
-            isLive={isLive}
-            onGoLive={onGoLive}
-            onStopLive={onStopLive}
-            onNewLink={onNewLink}
-          />
-          <label className="inline author">
-            <span className="label">{t("editor.you")}</span>
-            <TextField value={author} placeholder={t("editor.yourName")} onCommit={onAuthorChange} aria-label={t("editor.yourName")} />
-          </label>
-          <LanguagePicker />
-          {/* In a new tab, so that the map and a live session stay open. */}
-          <a className="icon-button source-link" href={SOURCE_URL} target="_blank" rel="noopener" title={t("lib.source")} aria-label={t("lib.source")}>
-            <GitHubIcon />
-          </a>
+          <TopbarMenu live={!isLive ? null : sessionState.peers.length ? "ok" : "waiting"}>
+            {(close) => (
+              <>
+                {sheetLink && (
+                  <button
+                    className="icon-button"
+                    aria-label={t("sheet.refresh")}
+                    aria-busy={refreshing}
+                    disabled={readOnly || refreshing}
+                    onClick={() => {
+                      close();
+                      refreshSheet();
+                    }}
+                    title={t("sheet.refresh")}
+                  >
+                    <RefreshIcon />
+                    <span className="item-label">{t("sheet.refresh")}</span>
+                  </button>
+                )}
+                <details className="menu">
+                  <summary className="icon-button" title={t("file.menu")} aria-label={t("file.menu")}>
+                    <SaveIcon />
+                    <span className="item-label">{t("file.menu")}</span>
+                  </summary>
+                  <div
+                    className="menu-body file-body"
+                    onClick={(e) => {
+                      (e.currentTarget.parentElement as HTMLDetailsElement).removeAttribute("open");
+                      if ((e.target as HTMLElement).closest("button")) close();
+                    }}
+                  >
+                    <span className="label">{t("file.takeHome")}</span>
+                    <button onClick={() => exportAs("orgmap")}>{t("file.saveOrgmap")}</button>
+                    <span className="label">{t("file.handOver")}</span>
+                    <button onClick={() => exportAs("json")}>{t("file.json")}</button>
+                    <button onClick={() => exportAs("csv")}>{t("file.csv")}</button>
+                    <button onClick={() => exportAs("svg")}>{t("file.svg")}</button>
+                    <button onClick={() => window.print()}>{t("file.print")}</button>
+                    <span className="label">{t("file.bringIn")}</span>
+                    <button onClick={() => importMerge()}>{t("file.openMerge")}</button>
+                    <button onClick={() => importMerge(".csv,.tsv,.txt")}>{t("file.applyCsv")}</button>
+                    <button onClick={() => setSheetOpen(true)}>{t(sheetLink ? "sheet.manage" : "sheet.menu")}</button>
+                  </div>
+                </details>
+                <LivePanel
+                  orgId={org.id}
+                  author={author}
+                  session={session}
+                  isLive={isLive}
+                  onGoLive={onGoLive}
+                  onStopLive={onStopLive}
+                  onNewLink={onNewLink}
+                />
+                <label className="inline author">
+                  <span className="label">{t("editor.you")}</span>
+                  <TextField value={author} placeholder={t("editor.yourName")} onCommit={onAuthorChange} aria-label={t("editor.yourName")} />
+                </label>
+                <LanguagePicker />
+                {/* In a new tab, so that the map and a live session stay open. */}
+                <a className="icon-button source-link" href={SOURCE_URL} target="_blank" rel="noopener" onClick={close} title={t("lib.source")} aria-label={t("lib.source")}>
+                  <GitHubIcon />
+                  <span className="item-label">{t("lib.source")}</span>
+                </a>
+              </>
+            )}
+          </TopbarMenu>
         </div>
       </header>
 

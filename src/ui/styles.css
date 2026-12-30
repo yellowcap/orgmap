@@ -387,7 +387,7 @@ select {
   padding: 0;
 }
 
-.topbar-actions > button,
+.topbar-actions .icon-button,
 .index-menu > button {
   border: 0;
 }
@@ -426,6 +426,118 @@ select {
   padding: 4px 0;
   letter-spacing: 0;
   font-size: 13px;
+}
+
+/* The items behind the hamburger on phones; otherwise they are in the bar. */
+.topbar-menu,
+.topbar-items {
+  display: contents;
+}
+
+.hamburger,
+.item-label {
+  display: none !important;
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  .org-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topbar-actions {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .hamburger {
+    display: inline-flex !important;
+    position: relative;
+  }
+  .hamburger[aria-expanded="true"] {
+    color: var(--accent);
+  }
+  .hamburger .pulse {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    background: var(--paper);
+  }
+  .hamburger .pulse.ok {
+    background: var(--accent);
+  }
+  .topbar-items .item-label {
+    display: inline !important;
+  }
+  .topbar-items {
+    display: none;
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 100%;
+    z-index: 20;
+    max-height: calc(100dvh - 70px);
+    overflow: auto;
+    padding: 6px 16px;
+    background: var(--paper);
+    border: 1px solid var(--ink);
+  }
+  .topbar-items.open {
+    display: block;
+  }
+  .topbar-items .icon-button,
+  .topbar-items .menu > summary.icon-button,
+  .topbar-items .author,
+  .topbar-items .lang {
+    display: flex;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    padding: 6px 0;
+    font-size: 14px;
+    letter-spacing: 0;
+    text-align: left;
+    text-decoration: none;
+  }
+  .topbar-items .icon-button .icon-svg {
+    flex: none;
+    width: 16px;
+  }
+  .topbar-items .author .label {
+    font: inherit;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .topbar-items .author input {
+    flex: 1;
+    width: 0;
+    font-size: 16px; /* iOS zooms into smaller fields */
+  }
+  .topbar-items .lang {
+    justify-content: space-between;
+  }
+  .topbar-items .live-count {
+    display: none;
+  }
+  /* The file and share menus unfold in place. */
+  .topbar-items .menu-body {
+    position: static;
+    min-width: 0;
+    padding: 0 0 12px 28px;
+    border: 0;
+  }
+  .topbar-items .file-body button {
+    min-height: 40px;
+    font-size: 14px;
+  }
 }
 
 .preview-bar {
