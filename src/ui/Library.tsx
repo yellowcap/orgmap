@@ -11,9 +11,7 @@ import { importFile, isCsv, openCsv, persist } from "./io";
 import { pickFile } from "./files";
 import { TextField } from "./fields";
 import { useNameGate } from "./NameGate";
-
-const BUREAU8_URL = "https://bureau8.ch/";
-const SOURCE_URL = "https://github.com/yellowcap/orgmap";
+import { BUREAU8_URL, SOURCE_URL } from "./links";
 
 interface Props {
   author: string;
@@ -70,6 +68,8 @@ export function Library({ author, onAuthorChange, onOpen }: Props) {
     refresh();
   };
 
+  const [byStart, project, byEnd] = t("lib.by").split(/[[\]]/);
+
   return (
     <div className="library">
       <header className="library-head">
@@ -78,7 +78,9 @@ export function Library({ author, onAuthorChange, onOpen }: Props) {
           <LanguagePicker />
         </div>
         <p className="kicker">
-          {t("lib.by")} <a href={BUREAU8_URL}>bureau8</a>
+          {byStart}
+          <a href={SOURCE_URL}>{project}</a>
+          {byEnd} <a href={BUREAU8_URL}>bureau8</a>
         </p>
         <p className="lede">{t("lib.lede")}</p>
       </header>

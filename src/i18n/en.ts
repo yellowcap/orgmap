@@ -23,7 +23,8 @@ export const en = {
   "vocab.newCircle": "New circle",
   "vocab.newRole": "New role",
 
-  "lib.by": "An open source project by",
+  // The part in brackets links to the source code.
+  "lib.by": "An [open source project] by",
   "lib.lede": "orgmap shows how a team organises itself: its circles, its roles and who takes them on. bureau8 makes it available to anyone developing new ways of working together. Everything stays in this browser; take it with you as a file.",
   "lib.you": "01 — You",
   "lib.yourName": "Your name, shown in the change log",

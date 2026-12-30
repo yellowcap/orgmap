@@ -847,6 +847,21 @@ select {
   margin-bottom: 2px;
 }
 
+.source-link {
+  position: absolute;
+  right: 60px;
+  bottom: 16px;
+  padding: 2px 4px;
+  font-size: 11px;
+  color: var(--grey);
+  background: var(--paper);
+  text-underline-offset: 3px;
+}
+
+.source-link:hover {
+  color: var(--accent);
+}
+
 /* Only on printed plans; on screen the details panel has the same facts. */
 .title-block {
   position: absolute;
@@ -1598,6 +1613,7 @@ select {
   .zoom-controls,
   .panel-toggle,
   .partner-switch,
+  .source-link,
   .toast {
     display: none !important;
   }

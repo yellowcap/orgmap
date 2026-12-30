@@ -22,7 +22,7 @@ export const it: Messages = {
   "vocab.newCircle": "Nuovo cerchio",
   "vocab.newRole": "Nuovo ruolo",
 
-  "lib.by": "Un progetto open source di",
+  "lib.by": "Un [progetto open source] di",
   "lib.lede": "orgmap mostra come si organizza un team: i suoi cerchi, i suoi ruoli e chi li assume. bureau8 lo mette a disposizione di chiunque sviluppi nuove forme di collaborazione. Tutto resta in questo browser; portalo con te come file.",
   "lib.you": "01 — Tu",
   "lib.yourName": "Il tuo nome, mostrato nella cronologia",

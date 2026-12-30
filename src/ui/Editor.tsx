@@ -14,6 +14,7 @@ import { SheetDialog } from "./SheetDialog";
 import { autosave, importFile, isCsv, readCsvFile } from "./io";
 import { HistoryIcon, RedoIcon, RefreshIcon, SaveIcon, UndoIcon } from "./icons";
 import { TextField } from "./fields";
+import { SOURCE_URL } from "./links";
 import { PlanView } from "./PlanView";
 import { IndexSearch } from "./IndexPanel";
 import { Outline } from "./Outline";
@@ -393,6 +394,10 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
           <PanelToggle side="left" open={showOutline} label={t(showOutline ? "panel.hideOutline" : "panel.showOutline")} onToggle={toggleOutline} />
           <PanelToggle side="right" open={showSide} label={t(showSide ? "panel.hideSide" : "panel.showSide")} onToggle={toggleSide} />
           <Legend partners={partnersOnPlan} />
+          {/* In a new tab, so that the map and a live session stay open. */}
+          <a className="source-link" href={SOURCE_URL} target="_blank" rel="noopener" title={t("lib.source")}>
+            Open source · GitHub
+          </a>
           <TitleBlock view={view} live={live} org={org} focusName={focusName} preview={preview} />
         </section>
 
