@@ -848,14 +848,7 @@ select {
 }
 
 .source-link {
-  position: absolute;
-  right: 60px;
-  bottom: 16px;
-  padding: 2px 4px;
-  font-size: 11px;
   color: var(--grey);
-  background: var(--paper);
-  text-underline-offset: 3px;
 }
 
 .source-link:hover {
@@ -1613,7 +1606,6 @@ select {
   .zoom-controls,
   .panel-toggle,
   .partner-switch,
-  .source-link,
   .toast {
     display: none !important;
   }

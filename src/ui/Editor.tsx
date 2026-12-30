@@ -12,7 +12,7 @@ import { useOrgView } from "./hooks";
 import { CsvDialog } from "./CsvDialog";
 import { SheetDialog } from "./SheetDialog";
 import { autosave, importFile, isCsv, readCsvFile } from "./io";
-import { HistoryIcon, RedoIcon, RefreshIcon, SaveIcon, UndoIcon } from "./icons";
+import { GitHubIcon, HistoryIcon, RedoIcon, RefreshIcon, SaveIcon, UndoIcon } from "./icons";
 import { TextField } from "./fields";
 import { SOURCE_URL } from "./links";
 import { PlanView } from "./PlanView";
@@ -322,6 +322,10 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
             <TextField value={author} placeholder={t("editor.yourName")} onCommit={onAuthorChange} aria-label={t("editor.yourName")} />
           </label>
           <LanguagePicker />
+          {/* In a new tab, so that the map and a live session stay open. */}
+          <a className="icon-button source-link" href={SOURCE_URL} target="_blank" rel="noopener" title={t("lib.source")} aria-label={t("lib.source")}>
+            <GitHubIcon />
+          </a>
         </div>
       </header>
 
@@ -394,10 +398,6 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
           <PanelToggle side="left" open={showOutline} label={t(showOutline ? "panel.hideOutline" : "panel.showOutline")} onToggle={toggleOutline} />
           <PanelToggle side="right" open={showSide} label={t(showSide ? "panel.hideSide" : "panel.showSide")} onToggle={toggleSide} />
           <Legend partners={partnersOnPlan} />
-          {/* In a new tab, so that the map and a live session stay open. */}
-          <a className="source-link" href={SOURCE_URL} target="_blank" rel="noopener" title={t("lib.source")}>
-            Open source · GitHub
-          </a>
           <TitleBlock view={view} live={live} org={org} focusName={focusName} preview={preview} />
         </section>
 
