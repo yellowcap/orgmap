@@ -22,6 +22,7 @@ import { Profile } from "./Profile";
 import { HistoryPanel } from "./HistoryPanel";
 import { OrgOverview, TitleBlock } from "./TitleBlock";
 import { LivePanel } from "./LivePanel";
+import { editCapture, useNameGate } from "./NameGate";
 import { useSessionState, useStoredFlag } from "./hooks";
 import type { SyncSession } from "../sync/session";
 
@@ -67,6 +68,7 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
   const [csv, setCsv] = useState<CsvFile | null>(initialCsv ?? null);
   const [showOutline, toggleOutline] = useStoredFlag("orgmap.panel.outline", true);
   const [showSide, toggleSide] = useStoredFlag("orgmap.panel.side", true);
+  const gate = useNameGate(author, onAuthorChange);
   const searchRef = useRef<HTMLInputElement>(null);
   const sideRef = useRef<HTMLElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -78,6 +80,11 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
 
   // Save locally after each change (also covers changes from peers).
   useEffect(() => autosave(org), [org]);
+
+  // Edits normally ask for a missing name first; this catches any that did not.
+  const gateRef = useRef(gate);
+  gateRef.current = gate;
+  useEffect(() => org.onLocalUpdate(() => gateRef.current.needed() && gateRef.current.ask(() => {})), [org]);
 
   // Drop selection/focus that no longer exists (removed, undone, restored).
   useEffect(() => {
@@ -125,11 +132,11 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "z") {
         e.preventDefault();
-        if (e.shiftKey) org.canRedo && org.redo();
-        else org.canUndo && org.undo();
+        if (e.shiftKey) org.canRedo && gateRef.current.ask(() => org.redo());
+        else org.canUndo && gateRef.current.ask(() => org.undo());
       } else if (mod && e.key.toLowerCase() === "y") {
         e.preventDefault();
-        org.canRedo && org.redo();
+        org.canRedo && gateRef.current.ask(() => org.redo());
       }
     };
     window.addEventListener("keydown", onKey);
@@ -206,7 +213,7 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
   const focusName = focusId ? view.nodes.get(focusId)?.name : undefined;
 
   return (
-    <div className="editor">
+    <div className="editor" {...editCapture(gate)}>
       <header className="topbar">
         <button className="wordmark small link" onClick={onClose} title={t("editor.back")}>
           orgmap
@@ -220,6 +227,7 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
             className="icon-button"
             aria-label={t("editor.undo")}
             disabled={readOnly || !org.canUndo}
+            data-edit
             onClick={() => org.undo()}
             title={org.canUndo ? t("editor.undoTitle", { what: formatLog(org.undoLabel) }) : t("editor.nothingToUndo")}
           >
@@ -229,6 +237,7 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
             className="icon-button"
             aria-label={t("editor.redo")}
             disabled={readOnly || !org.canRedo}
+            data-edit
             onClick={() => org.redo()}
             title={org.canRedo ? t("editor.redoTitle", { what: formatLog(org.redoLabel) }) : t("editor.nothingToRedo")}
           >
@@ -279,6 +288,7 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
           </span>
           <button
             className="primary"
+            data-edit
             onClick={() => {
               org.restore(preview);
               setPreview(null);
@@ -377,6 +387,7 @@ export function Editor({ org, author, onAuthorChange, onClose, initialCsv, sessi
         />
       )}
 
+      {gate.dialog}
       {notice && (
         <div className="toast" role="status">
           {notice}

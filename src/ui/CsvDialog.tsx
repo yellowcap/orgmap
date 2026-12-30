@@ -69,7 +69,7 @@ export function CsvDialog({ org, live, file, onClose }: Props) {
         </label>
       )}
       <div className="row">
-        <button className="primary" disabled={!changes.length} onClick={apply}>
+        <button className="primary" data-edit disabled={!changes.length} onClick={apply}>
           {tp("csv.apply", changes.length)}
         </button>
         <button onClick={() => onClose(false)}>{t("common.cancel")}</button>

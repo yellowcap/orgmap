@@ -146,7 +146,7 @@ export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson }:
                   label={t("alloc.ofFullTime", { name: personName.get(f.personId) ?? "?" })}
                   onCommit={(v) => org.setPercent(node.id, f.personId, v)}
                 />
-                <button className="ghost icon" onClick={() => org.unassign(node.id, f.personId)} title={t("inspector.unassign")}>
+                <button className="ghost icon" data-edit onClick={() => org.unassign(node.id, f.personId)} title={t("inspector.unassign")}>
                   ×
                 </button>
               </li>
@@ -168,13 +168,14 @@ export function Inspector({ org, view, node, readOnly, onSelect, onOpenPerson }:
         <div className="actions">
           {isCircle && (
             <>
-              <button onClick={() => onSelect(org.addNode(node.id, "role", t("vocab.newRole")))}>+ {t("vocab.role")}</button>
-              <button onClick={() => onSelect(org.addNode(node.id, "circle", t("vocab.newCircle")))}>+ {t("vocab.circle")}</button>
+              <button data-edit onClick={() => onSelect(org.addNode(node.id, "role", t("vocab.newRole")))}>+ {t("vocab.role")}</button>
+              <button data-edit onClick={() => onSelect(org.addNode(node.id, "circle", t("vocab.newCircle")))}>+ {t("vocab.circle")}</button>
             </>
           )}
           {!isRoot && (
             <button
               className="danger"
+              data-edit
               onClick={() => {
                 const question = node.children.length ? "inspector.removeConfirmNested" : "inspector.removeConfirm";
                 if (confirm(t(question, { name: node.name }))) {

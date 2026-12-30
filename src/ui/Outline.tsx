@@ -113,10 +113,10 @@ export function Outline({ org, view, readOnly, selectedId, peerMarks, onSelect }
     <div className="outline">
       {!readOnly && (
         <div className="pane-head">
-          <button className="ghost" onClick={() => add("role")} title={t("outline.addTo", { name: target.name })}>
+          <button className="ghost" data-edit onClick={() => add("role")} title={t("outline.addTo", { name: target.name })}>
             + {t("vocab.role")}
           </button>
-          <button className="ghost" onClick={() => add("circle")} title={t("outline.addTo", { name: target.name })}>
+          <button className="ghost" data-edit onClick={() => add("circle")} title={t("outline.addTo", { name: target.name })}>
             + {t("vocab.circle")}
           </button>
         </div>

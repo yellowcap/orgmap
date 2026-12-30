@@ -92,10 +92,10 @@ export function ListEditor({ label, items, placeholder, onAdd, onUpdate, onRemov
               onCommit={(t) => (t ? onUpdate(i, t) : onRemove(i))}
             />
             <span className="item-actions">
-              <button className="ghost icon" disabled={i === 0} onClick={() => onMove(i, i - 1)} title={t("list.moveUp")}>
+              <button className="ghost icon" data-edit disabled={i === 0} onClick={() => onMove(i, i - 1)} title={t("list.moveUp")}>
                 ↑
               </button>
-              <button className="ghost icon" onClick={() => onRemove(i)} title={t("common.remove")}>
+              <button className="ghost icon" data-edit onClick={() => onRemove(i)} title={t("common.remove")}>
                 ×
               </button>
             </span>

@@ -93,6 +93,7 @@ export function Profile({ org, view, person, readOnly, onBack, onSelectNode }: P
         <div className="actions">
           <button
             className="danger"
+            data-edit
             onClick={() => {
               if (!confirm(t("people.removeConfirm", { name: person.name }))) return;
               onBack();

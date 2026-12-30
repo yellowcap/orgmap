@@ -53,6 +53,11 @@ export const en = {
   "editor.mergedOther": "Merged {file} into another organisation in your library.",
   "editor.openedNew": "Opened {file} as a new organisation.",
 
+  "name.title": "What’s your name?",
+  "name.why": "Every change is logged with the name of the person who made it, so others can see who did what.",
+  "name.save": "Continue",
+  "name.skip": "Continue without a name",
+
   "file.menu": "File: save, export, open",
   "file.takeHome": "Take it with you",
   "file.saveOrgmap": "Save .orgmap file (full, with history)",

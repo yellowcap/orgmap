@@ -127,7 +127,7 @@ export function Notes({ value, readOnly, onCommit }: Props) {
           </span>
         ) : (
           !readOnly && (
-            <button className="ghost" onClick={() => setDraft(value)}>
+            <button className="ghost" data-edit onClick={() => setDraft(value)}>
               {t("notes.edit")}
             </button>
           )
@@ -154,6 +154,7 @@ export function Notes({ value, readOnly, onCommit }: Props) {
       ) : (
         <div
           className={`md ${readOnly ? "" : "editable"}`}
+          data-edit={readOnly ? undefined : ""}
           onClick={(e) => {
             // Links open and selected text can be copied; any other click edits.
             if (readOnly || (e.target as HTMLElement).closest("a") || getSelection()?.toString()) return;

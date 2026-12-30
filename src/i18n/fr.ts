@@ -52,6 +52,11 @@ export const fr: Messages = {
   "editor.mergedOther": "{file} a été fusionné avec une autre organisation de votre liste.",
   "editor.openedNew": "{file} a été ouvert comme nouvelle organisation.",
 
+  "name.title": "Comment vous appelez-vous ?",
+  "name.why": "Chaque modification est enregistrée avec le nom de son auteur, pour que les autres voient qui a fait quoi.",
+  "name.save": "Continuer",
+  "name.skip": "Continuer sans nom",
+
   "file.menu": "Fichier : enregistrer, exporter, ouvrir",
   "file.takeHome": "Emporter",
   "file.saveOrgmap": "Enregistrer le fichier .orgmap (complet, avec historique)",

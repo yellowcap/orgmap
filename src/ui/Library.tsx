@@ -10,6 +10,7 @@ import { LanguagePicker } from "./LanguagePicker";
 import { importFile, isCsv, openCsv, persist } from "./io";
 import { pickFile } from "./files";
 import { TextField } from "./fields";
+import { useNameGate } from "./NameGate";
 
 interface Props {
   author: string;
@@ -28,20 +29,21 @@ export function Library({ author, onAuthorChange, onOpen }: Props) {
   }, []);
 
   const who = author || t("common.anonymous");
+  const gate = useNameGate(author, onAuthorChange);
 
-  const create = async (e: React.FormEvent) => {
+  const start = (make: (author: string) => OrgDoc) =>
+    gate.ask(async (given) => {
+      const org = make(given || who);
+      await persist(org);
+      onOpen(org);
+    });
+
+  const create = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    const org = OrgDoc.create({ name: name.trim(), author: who });
-    await persist(org);
-    onOpen(org);
+    if (name.trim()) start((author) => OrgDoc.create({ name: name.trim(), author }));
   };
 
-  const example = async () => {
-    const org = fromJSON(exampleOrg(getLang()), who);
-    await persist(org);
-    onOpen(org);
-  };
+  const example = () => start((author) => fromJSON(exampleOrg(getLang()), author));
 
   const importOne = async () => {
     setError("");
@@ -129,6 +131,7 @@ export function Library({ author, onAuthorChange, onOpen }: Props) {
           </ul>
         )}
       </section>
+      {gate.dialog}
     </div>
   );
 }

@@ -67,6 +67,7 @@ export function IndexPanel({ view, inputRef, personId, selectedId, onOpenPerson,
     <div className="index" onKeyDown={onKeyDown}>
       <div className="index-search">
         <input
+          data-no-edit
           ref={inputRef}
           type="search"
           value={query}
