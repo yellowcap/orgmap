@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { CsvFile } from "../model/csv";
 import { OrgDoc } from "../model/org";
 import { loadOrg } from "../model/storage";
 import { SyncSession } from "../sync/session";
@@ -26,6 +27,8 @@ export function App() {
   const [author, setAuthor] = useAuthor();
   const [route, setRoute] = useState(currentRoute);
   const [org, setOrg] = useState<OrgDoc | null>(null);
+  // An edited CSV file opened from the library, for the editor to apply.
+  const [csv, setCsv] = useState<CsvFile | null>(null);
   // Id of the organisation a blank document is waiting to receive from peers.
   const [joiningId, setJoiningId] = useState<string | null>(null);
   const [session, setSession] = useState<SyncSession | null>(null);
@@ -64,6 +67,7 @@ export function App() {
   useEffect(() => {
     if (route.kind === "library") {
       setOrg(null);
+      setCsv(null);
       setJoiningId(null);
       return;
     }
@@ -120,8 +124,9 @@ export function App() {
     return org.subscribe(check);
   }, [org, joiningId]);
 
-  const open = useCallback((next: OrgDoc) => {
+  const open = useCallback((next: OrgDoc, file?: CsvFile) => {
     setOrg(next);
+    setCsv(file ?? null);
     location.hash = orgHash(next.id);
   }, []);
 
@@ -156,6 +161,7 @@ export function App() {
         author={author}
         onAuthorChange={setAuthor}
         onClose={close}
+        initialCsv={csv}
         session={session}
         isLive={liveFlag.get(org.id)}
         onGoLive={live.goLive}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OrgDoc } from "./org";
-import { fromJSON, toCSV, toJSON } from "./export";
+import { toCSV } from "./csv";
+import { fromJSON, toJSON } from "./export";
 import { setLang } from "../i18n";
 import { formatLog } from "../i18n/model";
 
@@ -204,8 +205,8 @@ describe("files", () => {
     const { org, finance } = sample();
     org.addListItem(finance, "accountabilities", "Pay, on time");
     org.addListItem(finance, "accountabilities", "Budget");
-    const csv = toCSV(org.view());
-    expect(csv.split("\r\n")[0]).toBe("Path,Name,Type,Purpose,Responsibilities,People,Notes");
-    expect(csv).toContain('Acme,Finance,Role,,"Pay, on time\nBudget",,');
+    const csv = toCSV(org.view(), org.versionTag(), ",");
+    expect(csv.split("\r\n")[0]).toBe("Name,Part of,Type,Purpose,Responsibilities,People,Notes,ID (do not change)");
+    expect(csv).toContain(`Finance,Acme,Role,,"Pay, on time\nBudget",,,${finance}`);
   });
 });

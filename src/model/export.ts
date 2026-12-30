@@ -1,6 +1,6 @@
 // Portable exports. The `.orgmap` file (see OrgDoc.exportBytes) is the
-// lossless format; JSON and CSV are readable hand-offs for other tools. JSON
-// keys are fixed; labels and CSV headers follow the interface language.
+// lossless format; JSON is a readable hand-off for other tools with fixed keys.
+// CSV, which can also be edited and read back, is in csv.ts.
 
 import type { TreeID } from "loro-crdt";
 import { OrgDoc, OrgError, type OrgNode, type OrgView } from "./org";
@@ -60,28 +60,6 @@ export function toJSON(view: OrgView): ExportedOrg {
   };
 }
 
-/** One row per circle or role. Multi-value cells are separated by line breaks. */
-export function toCSV(view: OrgView): string {
-  const names = new Map(view.people.map((p) => [p.id, p.name]));
-  const v = vocabulary();
-  const header = [t("csv.path"), t("common.name"), t("csv.type"), v.purpose, v.accountabilities, t("csv.people"), v.notes];
-  const rows: string[][] = [header];
-  const walk = (n: OrgNode, path: string[]) => {
-    rows.push([
-      path.join(" / "),
-      n.name,
-      n.type === "circle" ? v.circle : v.role,
-      n.purpose,
-      n.accountabilities.join("\n"),
-      n.fillers.map((f) => (names.get(f.personId) ?? "?") + detail([f.percent === undefined ? "" : `${f.percent}%`, f.focus])).join("\n"),
-      n.notes,
-    ]);
-    n.children.forEach((c) => walk(c, [...path, n.name]));
-  };
-  if (view.root) walk(view.root, []);
-  return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
-}
-
 function vocabulary() {
   return {
     circle: t("vocab.circle"),
@@ -91,15 +69,6 @@ function vocabulary() {
     notes: t("vocab.notes"),
     focus: t("vocab.focus"),
   };
-}
-
-function detail(parts: string[]): string {
-  const text = parts.filter(Boolean).join(", ");
-  return text && ` (${text})`;
-}
-
-function csvCell(s: string): string {
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 export function fileBaseName(view: OrgView): string {

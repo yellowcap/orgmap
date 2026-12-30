@@ -6,7 +6,8 @@ import { it as itMessages } from "./it";
 import { detectLang, setLang, t } from "./index";
 import { formatLog } from "./model";
 import { OrgDoc, decodeMessage } from "../model/org";
-import { fromJSON, toCSV, toJSON, type ExportedOrg } from "../model/export";
+import { toCSV } from "../model/csv";
+import { fromJSON, toJSON, type ExportedOrg } from "../model/export";
 
 afterAll(() => setLang("en", false));
 
@@ -91,8 +92,8 @@ describe("i18n", () => {
   it("translates CSV headers", () => {
     const org = OrgDoc.create({ name: "Acme", author: "Ada" });
     setLang("fr", false);
-    expect(toCSV(org.view()).split("\r\n")[0]).toBe(
-      "Chemin,Nom,Type,Raison d'être,Responsabilités,Personnes,Notes",
+    expect(toCSV(org.view(), org.versionTag()).split("\r\n")[0]).toBe(
+      "Nom;Fait partie de;Type;Raison d'être;Responsabilités;Personnes;Notes;ID (ne pas modifier)",
     );
     expect(t("vocab.circle")).toBe("Cercle");
     setLang("en", false);

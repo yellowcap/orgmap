@@ -29,7 +29,8 @@ for goals, roadmap and architecture.
     copy someone else edited
   - JSON (`orgmap/v1`) — readable structure for other tools; can also be opened
     to start a new organisation
-  - CSV — one row per circle or role, for spreadsheets and imports
+  - CSV — one row per circle or role, to edit in a spreadsheet and apply to the
+    map again (see below); can also be opened to start a new organisation
   - SVG and print/PDF of the plan
 - English, German, French and Italian, picked from the browser's language
   (English otherwise) and switchable in the app; the change log shows each
@@ -38,6 +39,32 @@ for goals, roadmap and architecture.
   and what they have selected. Changes travel directly between browsers
   (WebRTC); public relays only help browsers find each other. Edits made
   offline merge when people reconnect.
+
+## Editing as CSV
+
+File → *Export CSV*, edit the file in Excel, LibreOffice, Google Sheets, Numbers or a text
+editor, save it as CSV, then File → *Apply an edited CSV…*. Orgmap lists the
+changes before it applies them, and they are one step to undo.
+
+| Column | |
+|---|---|
+| Name | Change it to rename |
+| Part of | Name of the circle it is in; change it to move. Where several have the same name, the path: `Operations / Support`. Blank is the top level |
+| Type | Circle or Role. May stay blank in new rows |
+| Purpose, Notes | Text; notes are Markdown |
+| Responsibilities | One per line |
+| People | One per line: `Bea`, `Bea (40%)`, `Bea (40%, Mondays)`. A new name adds a person |
+| ID | Ties the row to the map. Leave it as it is, and blank in new rows |
+
+- Add a row for a new circle or role; delete a row to remove one. The order of the rows does
+  not matter and does not change the map.
+- Changes made in the map after the export are kept: only what was edited in
+  the file is applied.
+- Columns can be left out; what they hold then stays as it is.
+- The separator is a semicolon or a comma, whichever Excel is likely to expect; both can be read.
+- An apostrophe before `-`, `=`, `+` or `@` keeps spreadsheets from taking the
+  text for a formula. It is dropped when the file is read.
+- Not in the file: workloads and people without a role.
 
 ## Development
 
@@ -78,7 +105,8 @@ src/model/   data layer, no UI
   org.ts       OrgDoc: the Loro document, all mutations, history
   allocation.ts time shares, totals and circles per person
   search.ts    the index and its search
-  export.ts    JSON/CSV export, JSON import
+  export.ts    JSON export and import
+  csv.ts       CSV export, reading edited CSV files
   storage.ts   IndexedDB persistence
   templates.ts example organisation
 src/i18n/    translations (en, de, fr, it), language detection

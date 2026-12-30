@@ -1,19 +1,20 @@
 import { useEffect, useState } from "react";
 import { OrgDoc } from "../model/org";
+import type { CsvFile } from "../model/csv";
 import { fromJSON } from "../model/export";
 import { deleteOrg, listOrgs, type OrgSummary } from "../model/storage";
 import { exampleOrg } from "../model/templates";
 import { formatDateTime, getLang, t } from "../i18n";
 import { errorMessage } from "../i18n/model";
 import { LanguagePicker } from "./LanguagePicker";
-import { importFile, persist } from "./io";
+import { importFile, isCsv, openCsv, persist } from "./io";
 import { pickFile } from "./files";
 import { TextField } from "./fields";
 
 interface Props {
   author: string;
   onAuthorChange: (name: string) => void;
-  onOpen: (org: OrgDoc) => void;
+  onOpen: (org: OrgDoc, csv?: CsvFile) => void;
 }
 
 export function Library({ author, onAuthorChange, onOpen }: Props) {
@@ -44,9 +45,13 @@ export function Library({ author, onAuthorChange, onOpen }: Props) {
 
   const importOne = async () => {
     setError("");
-    const file = await pickFile(".orgmap,.json");
+    const file = await pickFile(".orgmap,.json,.csv");
     if (!file) return;
     try {
+      if (isCsv(file)) {
+        const { org, csv } = await openCsv(file, who);
+        return onOpen(org, csv);
+      }
       const { org } = await importFile(file, who);
       onOpen(org);
     } catch (err) {

@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { TreeID } from "loro-crdt";
-import type { HistoryEntry, OrgDoc, OrgView } from "../model/org";
+import { OrgError, type HistoryEntry, type OrgDoc, type OrgView } from "../model/org";
 import { formatDateTime, t } from "../i18n";
 import { errorMessage, formatLog } from "../i18n/model";
 import { LanguagePicker } from "./LanguagePicker";
-import { fileBaseName, toCSV, toJSON } from "../model/export";
+import { toCSV, type CsvFile } from "../model/csv";
+import { fileBaseName, toJSON } from "../model/export";
 import { download, pickFile } from "./files";
 import { useOrgView } from "./hooks";
-import { autosave, importFile } from "./io";
+import { CsvDialog } from "./CsvDialog";
+import { autosave, importFile, isCsv, readCsvFile } from "./io";
 import { RedoIcon, SaveIcon, SearchIcon, UndoIcon } from "./icons";
 import { TextField } from "./fields";
 import { PlanView } from "./PlanView";
@@ -40,6 +42,8 @@ interface Props {
   author: string;
   onAuthorChange: (name: string) => void;
   onClose: () => void;
+  /** An edited CSV file opened from the library, to be applied to this organisation. */
+  initialCsv?: CsvFile | null;
   session: SyncSession | null;
   isLive: boolean;
   onGoLive: () => void;
@@ -47,7 +51,7 @@ interface Props {
   onNewLink: () => void;
 }
 
-export function Editor({ org, author, onAuthorChange, onClose, session, isLive, onGoLive, onStopLive, onNewLink }: Props) {
+export function Editor({ org, author, onAuthorChange, onClose, initialCsv, session, isLive, onGoLive, onStopLive, onNewLink }: Props) {
   const live = useOrgView(org);
   const sessionState = useSessionState(session);
   const [selectedId, setSelectedId] = useState<TreeID | null>(null);
@@ -60,6 +64,7 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
   const [personId, setPersonId] = useState<string | null>(null);
   const [preview, setPreview] = useState<HistoryEntry | null>(null);
   const [notice, setNotice] = useState("");
+  const [csv, setCsv] = useState<CsvFile | null>(initialCsv ?? null);
   const [showOutline, toggleOutline] = useStoredFlag("orgmap.panel.outline", true);
   const [showSide, toggleSide] = useStoredFlag("orgmap.panel.side", true);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -166,16 +171,23 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
     const base = fileBaseName(view);
     if (kind === "orgmap") download(`${base}.orgmap`, org.exportBytes() as BlobPart, "application/octet-stream");
     if (kind === "json") download(`${base}.json`, JSON.stringify(toJSON(view), null, 2), "application/json");
-    if (kind === "csv") download(`${base}.csv`, "﻿" + toCSV(view), "text/csv");
+    if (kind === "csv") download(`${base}.csv`, "﻿" + toCSV(view, org.versionTag(preview?.frontiers)), "text/csv");
     if (kind === "svg" && svgRef.current) {
       download(`${base}-plan.svg`, new XMLSerializer().serializeToString(svgRef.current), "image/svg+xml");
     }
   };
 
-  const importMerge = async () => {
-    const file = await pickFile(".orgmap,.json");
+  const importMerge = async (accept = ".orgmap,.json,.csv") => {
+    const file = await pickFile(accept);
     if (!file) return;
     try {
+      if (isCsv(file)) {
+        const edited = await readCsvFile(file);
+        if (edited.orgId && edited.orgId !== org.id) throw new OrgError("otherOrg");
+        setPreview(null);
+        setCsv(edited);
+        return;
+      }
       const { org: result, merged } = await importFile(file, author || t("common.anonymous"));
       if (merged && result.id === org.id) {
         org.merge(result.exportBytes());
@@ -235,7 +247,8 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
               <button onClick={() => exportAs("svg")}>{t("file.svg")}</button>
               <button onClick={() => window.print()}>{t("file.print")}</button>
               <span className="label">{t("file.bringIn")}</span>
-              <button onClick={importMerge}>{t("file.openMerge")}</button>
+              <button onClick={() => importMerge()}>{t("file.openMerge")}</button>
+              <button onClick={() => importMerge(".csv,.tsv,.txt")}>{t("file.applyCsv")}</button>
             </div>
           </details>
           <LivePanel
@@ -351,6 +364,18 @@ export function Editor({ org, author, onAuthorChange, onClose, session, isLive, 
           </div>
         </aside>
       </main>
+
+      {csv && (
+        <CsvDialog
+          org={org}
+          live={live}
+          file={csv}
+          onClose={(applied) => {
+            setCsv(null);
+            if (applied) flash(t("csv.applied", { file: csv.name }));
+          }}
+        />
+      )}
 
       {notice && (
         <div className="toast" role="status">

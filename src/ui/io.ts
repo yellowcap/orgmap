@@ -1,10 +1,30 @@
 import { OrgDoc } from "../model/org";
+import { decodeText, fromCSV, readCSV, type CsvFile } from "../model/csv";
 import { fromJSON } from "../model/export";
 import { loadOrg, saveOrg } from "../model/storage";
 import { readBytes } from "./files";
 
 export async function persist(org: OrgDoc) {
   await saveOrg({ id: org.id, name: org.view().root?.name ?? "", updatedAt: Date.now(), bytes: org.exportBytes() });
+}
+
+export const isCsv = (file: File) => /\.(csv|tsv|txt)$/i.test(file.name);
+
+export async function readCsvFile(file: File): Promise<CsvFile> {
+  return readCSV(file.name, decodeText(await readBytes(file)));
+}
+
+/**
+ * Opens a CSV file outside an organisation: the one it was exported from, with
+ * the edits still to be applied, or else a new one made from it.
+ */
+export async function openCsv(file: File, author: string): Promise<{ org: OrgDoc; csv?: CsvFile }> {
+  const csv = await readCsvFile(file);
+  const stored = csv.orgId ? await loadOrg(csv.orgId) : undefined;
+  if (stored) return { org: OrgDoc.fromBytes(stored.bytes, author), csv };
+  const { org } = fromCSV(csv, author);
+  await persist(org);
+  return { org };
 }
 
 /**

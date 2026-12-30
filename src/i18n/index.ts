@@ -85,6 +85,11 @@ export function t(key: MessageKey, values?: Values): string {
   return values ? text.replace(/\{(\w+)\}/g, (m, name) => (name in values ? String(values[name]) : m)) : text;
 }
 
+/** A message in every language, to recognise words in files written in any of them. */
+export function inAllLanguages(key: MessageKey): string[] {
+  return LANGUAGES.map((l) => MESSAGES[l.id][key]);
+}
+
 /** Plural form: looks up `${base}.one` / `${base}.other` by the language's rules for `n`. */
 export function tp(base: string, n: number, values?: Values): string {
   const form = new Intl.PluralRules(current).select(n);

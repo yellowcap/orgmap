@@ -1290,6 +1290,73 @@ select {
   max-width: calc(100% - 32px);
 }
 
+/* ---- checking an edited CSV file ---------------------------------------- */
+
+.csv-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 64px);
+  padding: 20px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.csv-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.csv-dialog::backdrop {
+  background: rgb(255 255 255 / 70%);
+}
+
+.csv-dialog h2 {
+  margin: 0;
+  font: 500 16px/1.4 var(--font);
+  overflow-wrap: anywhere;
+}
+
+.csv-body {
+  overflow: auto;
+  min-height: 0;
+  font-size: 13px;
+}
+
+.csv-body p {
+  margin: 0;
+}
+
+.csv-body .label {
+  margin: 16px 0 4px;
+  color: var(--accent);
+}
+
+.csv-body ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.csv-body li {
+  padding: 5px 0;
+  border-top: 1px solid var(--hair);
+  overflow-wrap: anywhere;
+}
+
+.csv-missing {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 13px;
+}
+
+.csv-missing input {
+  flex: none;
+  width: auto;
+  accent-color: var(--ink);
+}
+
 /* ---- print: the plan with its title block ------------------------------ */
 
 @media print {

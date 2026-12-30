@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { OrgDoc } from "./org";
 import { circleAllocation, parsePercent, personAllocations, rolesByCircle } from "./allocation";
-import { fromJSON, toCSV, toJSON } from "./export";
+import { toCSV } from "./csv";
+import { fromJSON, toJSON } from "./export";
 
 function sample() {
   const org = OrgDoc.create({ name: "Acme", author: "Ada" });
@@ -93,7 +94,7 @@ describe("allocation", () => {
     org.setPercent(books, bea, 50);
     org.setPercent(events, bea, 40);
     org.setWorkload(bea, 80);
-    expect(toCSV(org.view())).toContain('"Bea (40%, Mondays)"');
+    expect(toCSV(org.view(), org.versionTag(), ",")).toContain('"Bea (40%, Mondays)"');
     const json = JSON.parse(JSON.stringify(toJSON(org.view())));
     const again = toJSON(fromJSON(json, "Cy").view());
     expect(again.people).toEqual([{ name: "Bea", workload: 80 }]);

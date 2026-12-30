@@ -64,6 +64,13 @@ result over as a file.
 - **Files:** `.orgmap` is a Loro snapshot including the full history. Opening an
   `.orgmap` of an organisation that is already in the browser merges the two,
   so copies edited separately combine without conflicts.
+- **CSV** (`src/model/csv.ts`) can be edited and applied again. Rows carry the
+  tree node id; the first row carries the organisation id and the exported
+  version (Loro frontiers). The import compares the file with that version
+  (`forkAt`), so it is a three-way merge: only edits made in the file are
+  applied. Nodes recreated under new ids by an undo are found by their path.
+  The preview runs the import on a copy and lists its log messages; the import
+  itself is one change.
 
 ## Architecture (M2, live sync)
 

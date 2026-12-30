@@ -62,7 +62,7 @@ const msg = (key: string, values?: Record<string, LogValue>): LogMessage => ({ k
 
 /** An error the user can act on; `code` is translated by the UI. */
 export class OrgError extends Error {
-  constructor(readonly code: "notOrgmap" | "notOrgmapJson" | "roleHasChildren" | "roleIsLeaf" | "moveIntoSelf" | "removeRoot" | "otherOrg") {
+  constructor(readonly code: "notOrgmap" | "notOrgmapJson" | "notOrgmapCsv" | "roleHasChildren" | "roleIsLeaf" | "moveIntoSelf" | "removeRoot" | "otherOrg") {
     super(code);
   }
 }
@@ -122,6 +122,8 @@ export class OrgDoc {
   private cached: OrgView | null = null;
   private pushLabel: LogMessage = msg("unnamed");
   private depth = 0;
+  /** Messages of the mutations inside the running batch. */
+  private nested: LogMessage[] = [];
   author: string;
 
   private constructor(doc: LoroDoc, author: string) {
@@ -255,9 +257,11 @@ export class OrgDoc {
 
   // ---- list fields (accountabilities) -------------------------------------
 
-  addListItem(id: TreeID, field: ListField, text: string) {
+  addListItem(id: TreeID, field: ListField, text: string, index?: number) {
     const n = this.node(id);
-    this.change(msg("itemAdd", { field: fieldMsg(field), name: n.name, text }), () => this.list(id, field).push(text));
+    this.change(msg("itemAdd", { field: fieldMsg(field), name: n.name, text }), () =>
+      this.list(id, field).insert(index ?? n[field].length, text),
+    );
   }
 
   updateListItem(id: TreeID, field: ListField, index: number, text: string) {
@@ -426,6 +430,23 @@ export class OrgDoc {
     return buildView(this.doc.forkAt(entry.frontiers));
   }
 
+  /** The current version, as text that can be kept outside the document. */
+  versionTag(frontiers: Frontiers = this.doc.oplogFrontiers()): string {
+    return frontiers.map((f) => `${f.counter}@${f.peer}`).join("+");
+  }
+
+  /** The organisation at a `versionTag`; null if this copy does not contain that version. */
+  viewAtTag(tag: string): OrgView | null {
+    const known = this.doc.oplogVersion().toJSON();
+    const frontiers: Frontiers = [];
+    for (const part of tag.split("+")) {
+      const m = part.match(/^(\d+)@(\d+)$/);
+      if (!m || Number(m[1]) >= (known.get(m[2] as `${number}`) ?? 0)) return null;
+      frontiers.push({ peer: m[2] as `${number}`, counter: Number(m[1]) });
+    }
+    return buildView(this.doc.forkAt(frontiers));
+  }
+
   /** Brings the org back to the state after `entry`, as a new change on top of history. */
   restore(entry: HistoryEntry) {
     this.change(msg("restore", { time: entry.time, what: entry.message }), () => this.doc.revertTo(entry.frontiers));
@@ -472,12 +493,18 @@ export class OrgDoc {
 
   // ---- internals -----------------------------------------------------------
 
-  /** Groups several mutations into one change (one log entry, one undo step). */
-  batch(message: LogMessage, fn: () => void) {
+  /**
+   * Groups several mutations into one change (one log entry, one undo step).
+   * Returns the messages of the mutations it contains.
+   */
+  batch(message: LogMessage, fn: () => void): LogMessage[] {
+    this.nested = [];
     this.change(message, fn);
+    return this.nested;
   }
 
   private change(message: LogMessage, fn: () => void) {
+    if (this.depth === 1) this.nested.push(message);
     this.depth++;
     try {
       fn();
